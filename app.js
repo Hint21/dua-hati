@@ -7,7 +7,7 @@
   const PIN_HASH = '3935a4a71298cb867de6e1785cf837319a7b2ab791cca82daf93af81637a8c2b';
 
   // ---------- penyimpanan lokal ----------
-  const S = { names: ['Pemain 1', 'Pemain 2'], scores: [0, 0], rounds: 0, hist: [], anniv: '', lvl: 'ringan', theme: 'mix', myname: '' };
+  const S = { names: ['Pemain 1', 'Pemain 2'], scores: [0, 0], rounds: 0, hist: [], anniv: '', lvl: 'ringan', theme: 'mix', myname: '', muted: false, dark: false, timer: false, badges: [], played: {} };
   try {
     const raw = JSON.parse(W.localStorage.getItem('duahati') || '{}');
     if (raw && typeof raw === 'object') Object.assign(S, raw);
@@ -22,6 +22,23 @@
   S.lvl = S.lvl === 'berani' ? 'berani' : 'ringan';
   S.theme = THEMES.some(t => t.id === S.theme) ? S.theme : 'mix';
   S.myname = typeof S.myname === 'string' ? S.myname : '';
+  S.muted = !!S.muted;
+  S.dark = !!S.dark;
+  S.timer = !!S.timer;
+  S.badges = Array.isArray(S.badges) ? S.badges.filter(x => typeof x === 'string').slice(0, 40) : [];
+  const cleanPlayed = {};
+  if (S.played && typeof S.played === 'object' && !Array.isArray(S.played)) {
+    Object.keys(S.played).slice(0, 60).forEach(k => {
+      const n = parseInt(S.played[k], 10) || 0;
+      if (n > 0) cleanPlayed[String(k).slice(0, 40)] = n;
+    });
+  }
+  S.played = cleanPlayed;
+
+  // FX (konfeti, suara, getaran) — aman kalau fx.js tidak termuat
+  const FX = W.DuaFx || { sound() {}, vibrate() {}, confetti() {}, hearts() {}, floatEmoji() {}, celebrate() {}, setMuted() {}, isMuted() { return false; } };
+  FX.setMuted(S.muted);
+  D.documentElement.classList.toggle('dark', !!S.dark);
 
   function save() {
     try { W.localStorage.setItem('duahati', JSON.stringify(S)); }
@@ -41,14 +58,12 @@
   let mode = 'local';
   let handoff = null; // pemain yang sudah menekan "Saya ..." untuk langkah saat ini
 
+  let lastSnap = null;
   const local = E.createSession({
     mode: 'local', names: S.names.slice(), scores: S.scores.slice(), rounds: S.rounds, hist: S.hist.slice(), theme: S.theme, lvl: S.lvl,
-    onChange() {
-      handoff = null;
-      syncFromLocal();
-      renderAll();
-    },
+    onChange() { onLocalChange(); },
   });
+  lastSnap = snapLocal();
 
   function syncFromLocal() {
     const s = local.s;
@@ -59,6 +74,257 @@
     S.theme = s.theme;
     S.lvl = s.lvl;
     save();
+  }
+
+  // ========== FX: kombo, lencana, timer, efek (semua lewat onChange) ==========
+  function failFx(r) {
+    if (r && r.ok === false) { try { FX.sound('bad'); FX.vibrate([18, 35, 18]); } catch (e) {} }
+    return r;
+  }
+
+  function snapLocal() {
+    const s = local.s;
+    return { phase: s.phase, game: s.game, i: s.i, scores: s.scores.slice(), result: s.result || '' };
+  }
+
+  function onLocalChange() {
+    handoff = null;
+    const prev = lastSnap;
+    syncFromLocal();
+    const now = snapLocal();
+    lastSnap = now;
+    if (prev) { try { fxAfter(prev, now); } catch (e) {} }
+    renderAll();
+  }
+
+  let combo = 0, comboBest = 0;
+
+  function fxAfter(prev, now) {
+    const scoreDiff = (now.scores[0] - prev.scores[0]) + (now.scores[1] - prev.scores[1]);
+
+    if (prev.phase === 'menu' && now.phase !== 'menu') {
+      combo = 0; comboBest = 0; paintCombo();
+      markPlayed(S.theme, now.game);
+      try { FX.sound('start'); } catch (e) {}
+      checkBadges(); renderBadges();
+    }
+
+    if (prev.game !== now.game || prev.i !== now.i) {
+      if (now.phase !== 'menu' && now.phase !== 'end') {
+        try { FX.sound('flip'); FX.vibrate(7); } catch (e) {}
+      }
+    }
+
+    if (scoreDiff > 0) {
+      const scorer = now.scores[0] > prev.scores[0] ? 0 : 1;
+      bumpCombo();
+      try { FX.sound('good'); FX.hearts(6); } catch (e) {}
+      popScore(scorer);
+    } else if (scoreDiff < 0) {
+      combo = 0; paintCombo();
+    }
+
+    if (now.phase === 'reveal' && prev.phase === 'pick') {
+      try { FX.sound('pop'); FX.hearts(7); } catch (e) {}
+    }
+
+    if (now.phase === 'end' && prev.phase !== 'end') {
+      stopTimer();
+      S.played._end = (S.played._end || 0) + 1;
+      save();
+      try { FX.celebrate(); } catch (e) {}
+      checkBadges(); renderBadges();
+    }
+
+    if (now.phase === 'prompt') {
+      if (prev.phase !== 'prompt' || prev.i !== now.i) startTimer();
+    } else stopTimer();
+  }
+
+  function popScore(p) {
+    const el = $('score' + (p + 1));
+    if (!el || !el.classList) return;
+    el.classList.remove('score-pop');
+    try { void el.offsetWidth; } catch (e) {}
+    el.classList.add('score-pop');
+    setTimeout(() => { try { el.classList.remove('score-pop'); } catch (e) {} }, 500);
+  }
+
+  function bumpCombo() {
+    combo += 1;
+    if (combo > comboBest) comboBest = combo;
+    paintCombo();
+    if (combo === 3 || combo === 5) {
+      try { FX.sound('badge'); FX.confetti(26); } catch (e) {}
+    }
+    checkBadges();
+  }
+
+  function paintCombo() {
+    const tag = $('comboTag');
+    if (!tag) return;
+    if (combo >= 2) { tag.textContent = '🔥 Kombo x' + combo; tag.classList.remove('hidden'); }
+    else tag.classList.add('hidden');
+  }
+
+  // ---------- lencana ----------
+  const BADGES = [
+    { id: 'first', icon: '🌱', name: 'Langkah Pertama', desc: 'Selesaikan 1 permainan.' },
+    { id: 'berani', icon: '🔥', name: 'Mode Berani', desc: 'Selesaikan permainan di level Berani.' },
+    { id: 'combo3', icon: '⚡', name: 'Kombo 3x', desc: '3 jawaban benar berturut-turut.' },
+    { id: 'combo5', icon: '🌟', name: 'On Fire', desc: '5 jawaban benar berturut-turut.' },
+    { id: 'allgames', icon: '🎮', name: 'Kolektor', desc: 'Mainkan semua 9 permainan.' },
+    { id: 'themes5', icon: '🎭', name: 'Penjelajah', desc: 'Coba 5 tema berbeda.' },
+    { id: 'games10', icon: '🏆', name: 'Setia', desc: 'Selesaikan 10 permainan.' },
+    { id: 'endgame', icon: '🎉', name: 'Finisher', desc: 'Selesaikan 3 permainan.' },
+  ];
+
+  function markPlayed(theme, game) {
+    if (game) S.played[game] = (S.played[game] || 0) + 1;
+    if (theme) S.played['theme:' + theme] = 1;
+    save();
+  }
+
+  function unlockBadge(id) {
+    if (!id || S.badges.indexOf(id) !== -1) return false;
+    const b = BADGES.find(x => x.id === id);
+    if (!b) return false;
+    S.badges.push(id);
+    save();
+    try { FX.sound('badge'); FX.confetti(28); } catch (e) {}
+    toast('🏅 Lencana baru: ' + b.name);
+    renderBadges();
+    return true;
+  }
+
+  function checkBadges() {
+    const ends = S.played._end || 0;
+    if (ends >= 1) unlockBadge('first');
+    if (ends >= 1 && S.lvl === 'berani') unlockBadge('berani');
+    if (comboBest >= 3) unlockBadge('combo3');
+    if (comboBest >= 5) unlockBadge('combo5');
+    if (ends >= 10) unlockBadge('games10');
+    if (ends >= 3) unlockBadge('endgame');
+    let gamesPlayed = 0, themesPlayed = 0;
+    Object.keys(S.played).forEach(k => {
+      if (k === '_end') return;
+      if (k.indexOf('theme:') === 0) themesPlayed += 1;
+      else gamesPlayed += 1;
+    });
+    if (gamesPlayed >= Object.keys(GAMES).length) unlockBadge('allgames');
+    if (themesPlayed >= 5) unlockBadge('themes5');
+  }
+
+  function renderBadges() {
+    checkBadges();
+    const box = $('badges');
+    if (box) {
+      box.textContent = '';
+      BADGES.forEach(b => {
+        const got = S.badges.indexOf(b.id) !== -1;
+        const d = D.createElement('div');
+        d.className = 'badge' + (got ? ' on' : '');
+        d.title = b.desc;
+        d.setAttribute('aria-label', b.name + (got ? ' — terbuka' : ' — terkunci') + ': ' + b.desc);
+        const ico = D.createElement('span'); ico.className = 'badge-emoji'; ico.textContent = got ? b.icon : '🔒';
+        const t = D.createElement('span'); t.textContent = b.name;
+        d.appendChild(ico); d.appendChild(t);
+        box.appendChild(d);
+      });
+    }
+    const cnt = $('badgeCount');
+    if (cnt) cnt.textContent = S.badges.filter(id => BADGES.some(b => b.id === id)).length + '/' + BADGES.length + ' lencana';
+  }
+
+  // ---------- timer 30 detik (opsional, hanya fase prompt) ----------
+  let timerId = null, timeLeft = 30;
+  function stopTimer() {
+    if (timerId) { clearInterval(timerId); timerId = null; }
+    const tag = $('timerTag');
+    if (tag) tag.classList.add('hidden');
+  }
+  function startTimer() {
+    stopTimer();
+    if (!S.timer) return;
+    const s = local.s;
+    if (!s || s.phase !== 'prompt') return;
+    timeLeft = 30;
+    const tag = $('timerTag');
+    if (tag) { tag.classList.remove('hidden', 'low'); tag.textContent = '⏱️ 0:30'; }
+    timerId = setInterval(() => {
+      timeLeft -= 1;
+      const cur = $('timerTag');
+      if (cur && timeLeft > 0) {
+        cur.textContent = '⏱️ 0:' + (timeLeft < 10 ? '0' : '') + timeLeft;
+        if (timeLeft <= 10) cur.classList.add('low');
+        try { FX.sound('tick'); } catch (e) {}
+      }
+      if (timeLeft <= 0) {
+        stopTimer();
+        const st = local.s;
+        if (mode === 'local' && st.phase === 'prompt') {
+          try { FX.sound('bad'); FX.vibrate([20, 40, 20]); } catch (e) {}
+          local.act(st.turn, 'skip');
+          toast('⏱️ Waktu habis — kartu dilewati');
+        }
+      }
+    }, 1000);
+  }
+
+  // ---------- surprise: tema + game acak ----------
+  function surprise() {
+    const themeIds = THEMES.map(t => t.id);
+    const gameIds = Object.keys(GAMES);
+    if (!themeIds.length || !gameIds.length) return;
+    const t = themeIds[Math.floor(Math.random() * themeIds.length)];
+    const g = gameIds[Math.floor(Math.random() * gameIds.length)];
+    const th = THEMES.find(x => x.id === t) || {};
+    const gm = GAMES[g] || {};
+    try { FX.sound('start'); FX.confetti(18); } catch (e) {}
+    if (mode === 'online') {
+      if (!online || online.role !== 'host') { toast('Host yang bisa mengacak permainan'); return; }
+      const c = hostCtx();
+      c.act('theme', t);
+      const r = c.act('start', g);
+      if (r && r.ok === false) return;
+    } else {
+      if (local.s.phase !== 'menu') return;
+      local.act(0, 'theme', t);
+      const r = local.act(0, 'start', g);
+      if (r && r.ok === false) { failFx(r); return; }
+    }
+    toast('🎲 ' + (th.emoji || '') + ' ' + (th.name || t) + ' · ' + (gm.emoji || '') + ' ' + (gm.title || g));
+  }
+
+  // ---------- bagikan hasil ----------
+  function shareText(v) {
+    const names = (v && v.names) || S.names;
+    const scores = (v && v.scores) || S.scores;
+    const game = v && v.game && GAMES[v.game] ? GAMES[v.game].emoji + ' ' + GAMES[v.game].title : '';
+    const parts = ['💞 DUA HATI — ' + (names[0] || 'Pemain 1') + ' vs ' + (names[1] || 'Pemain 2')];
+    parts.push('Skor: ' + (scores[0] || 0) + ' – ' + (scores[1] || 0));
+    if (game) parts.push('Game: ' + game);
+    parts.push('Main juga di ' + (W.location.origin === 'null' ? 'https://hint21.github.io/dua-hati/' : W.location.origin + W.location.pathname));
+    return parts.join('\n');
+  }
+
+  function shareResult(v) {
+    const txt = shareText(v && v.phase ? v : null);
+    const fallback = () => toast('Salin manual: ' + txt);
+    let p = null;
+    try { p = W.navigator.clipboard && W.navigator.clipboard.writeText(txt); } catch (e) { p = null; }
+    if (p && typeof p.then === 'function') p.then(() => toast('📤 Hasil disalin ke clipboard'), fallback);
+    else fallback();
+    try { FX.sound('pop'); } catch (e) {}
+  }
+
+  // ---------- toggle utility ----------
+  function paintToggles() {
+    const s = $('soundToggle'), t = $('timerToggle'), d = $('darkToggle');
+    if (s) { s.textContent = S.muted ? '🔕' : '🔊'; s.setAttribute('aria-pressed', String(!S.muted)); s.classList.toggle('off', !!S.muted); }
+    if (t) { t.setAttribute('aria-pressed', String(!!S.timer)); t.classList.toggle('off', !S.timer); }
+    if (d) { d.textContent = S.dark ? '☀️' : '🌙'; d.setAttribute('aria-pressed', String(!!S.dark)); d.classList.toggle('off', !S.dark); }
+    D.documentElement.classList.toggle('dark', !!S.dark);
   }
 
   // ---------- render beranda ----------
@@ -128,7 +394,7 @@
   }
 
   function setPickersVisible(show) {
-    ['themePanel', 'gamesHead', 'games', 'stats', 'histHead', 'hist'].forEach(id => {
+    ['themePanel', 'gamesHead', 'games', 'stats', 'badgeHead', 'badges', 'histHead', 'hist'].forEach(id => {
       const el = $(id);
       if (el) el.classList.toggle('hidden', !show);
     });
@@ -141,6 +407,7 @@
     $('gameDesc').textContent = v.desc || '';
     $('turnTag').textContent = v.turnTag || '';
     $('progress').textContent = v.progress || '';
+    try { paintCombo(); } catch (e) {}
   }
 
   function renderView(v, ctx) {
@@ -219,6 +486,13 @@
       body.appendChild(wrap);
     }
     if (v.wait) addNote(v.wait);
+    if (v.phase === 'end') {
+      const sw = D.createElement('div'); sw.className = 'share'; sw.id = 'shareWrap';
+      const sb = D.createElement('button'); sb.type = 'button'; sb.className = 'btn secondary'; sb.id = 'shareResult';
+      sb.textContent = '📤 Bagikan hasil';
+      sb.addEventListener('click', () => shareResult(v));
+      sw.appendChild(sb); body.appendChild(sw);
+    }
   }
 
   function renderHandoff(p) {
@@ -256,7 +530,7 @@
     const t = localTarget();
     if (t.hand && handoff !== t.p) { renderHandoff(t.p); return; }
     const v = local.viewFor(t.p);
-    renderView(v, { act: (action, value) => local.act(t.p, action, value) });
+    renderView(v, { act: (action, value) => failFx(local.act(t.p, action, value)) });
   }
 
   // ---------- mode online ----------
@@ -344,9 +618,11 @@
     $('back').classList.remove('hidden');
     renderHome();
     if (local.s.phase === 'menu') {
+      try { stopTimer(); } catch (e) {}
       $('home').classList.remove('hidden');
       $('play').classList.add('hidden');
     } else {
+      if (local.s.phase !== 'prompt') { try { stopTimer(); } catch (e) {} }
       $('home').classList.add('hidden');
       $('play').classList.remove('hidden');
       renderLocal();
@@ -486,19 +762,19 @@
     const b = e.target.closest && e.target.closest('[data-theme]');
     if (!b) return;
     if (mode === 'online') { if (online && online.role === 'host') hostCtx().act('theme', b.dataset.theme); return; }
-    local.act(0, 'theme', b.dataset.theme);
+    failFx(local.act(0, 'theme', b.dataset.theme));
   });
   $('levels').addEventListener('click', e => {
     const b = e.target.closest && e.target.closest('[data-lvl]');
     if (!b) return;
     if (mode === 'online') { if (online && online.role === 'host') hostCtx().act('level', b.dataset.lvl); return; }
-    local.act(0, 'level', b.dataset.lvl);
+    failFx(local.act(0, 'level', b.dataset.lvl));
   });
   $('games').addEventListener('click', e => {
     const b = e.target.closest && e.target.closest('[data-game]');
     if (!b) return;
     if (mode === 'online') { if (online && online.role === 'host') hostCtx().act('start', b.dataset.game); return; }
-    const r = local.act(0, 'start', b.dataset.game);
+    const r = failFx(local.act(0, 'start', b.dataset.game));
     if (!r.ok) toast('Game belum bisa dimulai');
   });
   $('back').addEventListener('click', () => {
@@ -509,7 +785,7 @@
       }
       return;
     }
-    local.act(0, 'menu');
+    failFx(local.act(0, 'menu'));
   });
 
   $('start').addEventListener('click', () => {
@@ -572,6 +848,9 @@
 
   function afterOwnerChange() {
     syncFromLocal();
+    lastSnap = snapLocal();
+    combo = 0; comboBest = 0;
+    try { paintCombo(); } catch (e) {}
     renderAll();
   }
 
@@ -614,6 +893,64 @@
     }
   }
 
+  // ---------- kontrol interaktif: suara, timer, dark, surprise, reaksi, keyboard ----------
+  const elSound = $('soundToggle'), elTimer = $('timerToggle'), elDark = $('darkToggle'), elSurprise = $('surprise'), elReacts = $('reacts');
+  if (elSound) elSound.addEventListener('click', () => {
+    S.muted = !S.muted;
+    FX.setMuted(S.muted);
+    save();
+    paintToggles();
+    if (!S.muted) { try { FX.sound('click'); } catch (e) {} }
+    toast(S.muted ? '🔕 Suara dimatikan' : '🔊 Suara nyala');
+  });
+  if (elTimer) elTimer.addEventListener('click', () => {
+    S.timer = !S.timer;
+    save();
+    paintToggles();
+    if (S.timer) { startTimer(); toast('⏱️ Timer 30 detik aktif'); }
+    else { stopTimer(); toast('Timer dimatikan'); }
+  });
+  if (elDark) elDark.addEventListener('click', () => {
+    S.dark = !S.dark;
+    save();
+    paintToggles();
+    try { FX.sound('pop'); } catch (e) {}
+    toast(S.dark ? '🌙 Mode gelap nyala' : '☀️ Mode terang nyala');
+  });
+  if (elSurprise) elSurprise.addEventListener('click', surprise);
+  if (elReacts) elReacts.addEventListener('click', e => {
+    const b = e.target && e.target.closest && e.target.closest('[data-react]');
+    if (!b) return;
+    try { FX.floatEmoji(b.dataset.react); FX.sound('pop'); FX.vibrate(10); } catch (err) {}
+  });
+
+  // bunyi klik untuk semua tombol
+  D.addEventListener('click', e => {
+    const b = e.target && e.target.closest && e.target.closest('button');
+    if (!b) return;
+    try { FX.sound('click'); } catch (err) {}
+  });
+
+  // shortcut keyboard: 1-9 pilih opsi, Enter lanjut
+  D.addEventListener('keydown', e => {
+    if (e.metaKey || e.ctrlKey || e.altKey) return;
+    const tag = (e.target && e.target.tagName || '').toLowerCase();
+    if (tag === 'input' || tag === 'textarea' || tag === 'select' || tag === 'button') return;
+    const play = $('play');
+    if (!play || play.classList.contains('hidden')) return;
+    if (e.key >= '1' && e.key <= '9') {
+      const btns = [...$('gameBody').querySelectorAll('.choices button')];
+      const b = btns[parseInt(e.key, 10) - 1];
+      if (b) { e.preventDefault(); b.click(); }
+      return;
+    }
+    if (e.key === 'Enter') {
+      const btns = [...$('gameBody').querySelectorAll('.choices button')];
+      const b = btns.find(x => !x.disabled && !/kunci|buka|jawaban|reset|yakin/i.test(x.textContent || ''));
+      if (b) { e.preventDefault(); b.click(); }
+    }
+  });
+
   // ---------- mulai ----------
   buildHome();
   $('p1').value = S.names[0];
@@ -621,6 +958,7 @@
   $('anniv').value = S.anniv;
   $('oname').value = S.myname || '';
   renderAll();
+  try { renderBadges(); paintToggles(); } catch (e) {}
   route();
   W.addEventListener('hashchange', route);
 
