@@ -301,6 +301,43 @@ const hasText = (t, s) => t.buttons().some(b => b.textContent.trim() === s);
     ok(!t2.$('gameBody').querySelector('img') && t2.q() === 'Jawabannya: ' + ans, 'xss: jawaban quiz tetap teks biasa: ' + t2.q());
   });
 
+  // --- 13. Timer berjeda saat dialog/tab, logo bisa keyboard, Escape menutup dialog
+  await run('timer-a11y', async () => {
+    const t = await track();
+    t.$('timerToggle').click();
+    t.document.querySelector('[data-game="truth"]').click();
+    await t.sleep(30);
+    const tag = () => t.$('timerTag').textContent;
+    ok(!t.$('timerTag').classList.contains('hidden'), 'timer: tampil saat kartu dimulai: ' + tag());
+    const before = tag();
+    t.app().gate();
+    ok(t.visible('ownerModal'), 'gate(): modal owner terbuka saat kartu berjalan');
+    await t.sleep(1150);
+    ok(tag() === before, 'timer: jeda selama dialog owner menutupi layar (' + before + ' -> ' + tag() + ')');
+    t.document.body.dispatchEvent(new t.window.KeyboardEvent('keydown', { key: 'Escape', bubbles: true }));
+    await t.sleep(30);
+    ok(!t.visible('ownerModal') && t.visible('play'), 'owner: Escape menutup modal, layar main tetap');
+    await t.sleep(1250);
+    ok(tag() !== before, 'timer: lanjut berjalan setelah dialog ditutup (' + before + ' -> ' + tag() + ')');
+    // tab tersembunyi (dibaca lewat document.hidden) tidak boleh menghabiskan waktu
+    const hiddenBefore = tag();
+    Object.defineProperty(t.document, 'hidden', { value: true, configurable: true });
+    await t.sleep(1150);
+    ok(tag() === hiddenBefore, 'timer: jeda saat tab tersembunyi (' + hiddenBefore + ' -> ' + tag() + ')');
+    Object.defineProperty(t.document, 'hidden', { value: false, configurable: true });
+
+    // logo: role=button + tabindex=0 harus bisa dipicu keyboard
+    const t2 = await track();
+    const logo = t2.document.querySelector('.logo');
+    ok(logo.getAttribute('role') === 'button' && logo.getAttribute('tabindex') === '0', 'logo: punya role button & tabindex 0');
+    for (let i = 0; i < 5; i++) logo.dispatchEvent(new t2.window.KeyboardEvent('keydown', { key: 'Enter', bubbles: true }));
+    ok(t2.visible('ownerModal'), 'logo: 5x Enter membuka modal rahasia setara 5x klik');
+    t2.document.body.dispatchEvent(new t2.window.KeyboardEvent('keydown', { key: 'Escape', bubbles: true }));
+    ok(!t2.visible('ownerModal'), 'logo: Escape menutup modal PIN');
+    for (let i = 0; i < 5; i++) logo.dispatchEvent(new t2.window.KeyboardEvent('keydown', { key: ' ', bubbles: true }));
+    ok(t2.visible('ownerModal'), 'logo: 5x Space juga membuka modal');
+  });
+
   console.log(`\nHASIL: ${pass} lulus, ${fail} gagal`);
   if (fail) { console.log('GAGAL:'); failures.slice(0, 30).forEach(f => console.log(' - ' + f)); }
   await stopServer();

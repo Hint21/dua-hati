@@ -238,6 +238,14 @@
 
   // ---------- timer 30 detik (opsional, hanya fase prompt) ----------
   let timerId = null, timeLeft = 30;
+  function isOverlayOpen() {
+    const ids = ['ownerModal', 'ownerPanel', 'connModal'];
+    for (let i = 0; i < ids.length; i++) {
+      const el = $(ids[i]);
+      if (el && el.classList && !el.classList.contains('hidden')) return true;
+    }
+    return false;
+  }
   function stopTimer() {
     if (timerId) { clearInterval(timerId); timerId = null; }
     const tag = $('timerTag');
@@ -252,6 +260,9 @@
     const tag = $('timerTag');
     if (tag) { tag.classList.remove('hidden', 'low'); tag.textContent = '⏱️ 0:30'; }
     timerId = setInterval(() => {
+      // Jeda saat tab tidak terlihat atau dialog menutupi layar: kalau tidak,
+      // kartu bisa ter-skip tanpa sempat dibaca pemain.
+      if (D.hidden || isOverlayOpen()) return;
       timeLeft -= 1;
       const cur = $('timerTag');
       if (cur && timeLeft > 0) {
@@ -864,11 +875,17 @@
   $('closeOwner').addEventListener('click', closeOwnerModal);
   $('closePanel').addEventListener('click', closeOwnerPanel);
 
-  D.querySelector('.logo').addEventListener('click', () => {
+  const elLogo = D.querySelector('.logo');
+  function logoTap() {
     clicks++;
     clearTimeout(clickTimer);
     clickTimer = setTimeout(() => { clicks = 0; }, 4000);
     if (clicks >= 5) { clicks = 0; clearTimeout(clickTimer); gate(); }
+  }
+  elLogo.addEventListener('click', logoTap);
+  // Logo sudah role="button" + tabindex="0": harus bisa dipicu keyboard juga.
+  elLogo.addEventListener('keydown', e => {
+    if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); logoTap(); }
   });
 
   function afterOwnerChange() {
@@ -959,6 +976,10 @@
   // shortcut keyboard: 1-9 pilih opsi, Enter lanjut
   D.addEventListener('keydown', e => {
     if (e.metaKey || e.ctrlKey || e.altKey) return;
+    if (e.key === 'Escape') {
+      if (!$('ownerModal').classList.contains('hidden')) { closeOwnerModal(); return; }
+      if (!$('ownerPanel').classList.contains('hidden')) { closeOwnerPanel(); return; }
+    }
     const tag = (e.target && e.target.tagName || '').toLowerCase();
     if (tag === 'input' || tag === 'textarea' || tag === 'select' || tag === 'button') return;
     const play = $('play');
