@@ -34,7 +34,15 @@
   }
 
   function buildDeck(game, theme, lvl, rng) {
-    return shuffle(pool(game, theme, lvl), rng).slice(0, DEAL);
+    // Tema "mix" menggabungkan semua tema, jadi satu kartu bisa ada di beberapa tema.
+    // Buang kembarannya supaya satu ronde tidak menanyakan hal yang sama dua kali.
+    const seen = new Set();
+    const unique = pool(game, theme, lvl).filter(c => {
+      if (seen.has(c)) return false;
+      seen.add(c);
+      return true;
+    });
+    return shuffle(unique, rng).slice(0, DEAL);
   }
 
   function buildMem(theme, rng) {

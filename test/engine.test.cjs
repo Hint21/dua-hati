@@ -253,6 +253,18 @@ for (const g of ['rather', 'this']) {
   ok(!s.act(5, 'done').ok, 'pemain tidak dikenal ditolak');
 }
 
+// --- 10. Deck "mix" tidak boleh memuat kartu kembar walau pool antar tema beririsan
+{
+  const all = Object.keys(sb.DUA_CONTENT).flatMap(id => sb.DUA_CONTENT[id].this.r);
+  ok(all.length !== new Set(all).size, 'pool mix this/ringan memang beririsan antar tema (' + (all.length - new Set(all).size) + ' kartu)');
+  for (let n = 0; n < 100; n++) {
+    const s = E.createSession({ theme: 'mix', lvl: 'ringan', rng: Math.random });
+    s.act(0, 'start', 'this');
+    if (new Set(s.s.deck).size !== s.s.deck.length) { ok(false, 'deck mix berisi kartu kembar: ' + s.s.deck.join(' | ')); break; }
+  }
+  ok(true, 'deck mix 100 percobaan: tidak ada kartu kembar');
+}
+
 console.log(`\nHASIL: ${pass} lulus, ${fail} gagal`);
 if (fail) { console.log('GAGAL:'); failures.slice(0, 30).forEach(f => console.log(' - ' + f)); }
 process.exit(fail ? 1 : 0);
