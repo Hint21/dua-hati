@@ -338,6 +338,51 @@ const hasText = (t, s) => t.buttons().some(b => b.textContent.trim() === s);
     ok(t2.visible('ownerModal'), 'logo: 5x Space juga membuka modal');
   });
 
+  // --- 14. Aksesibilitas: dialog, focus trap, fokus kembali, aria-live, reduced motion ---
+  await run('a11y', async () => {
+    const t = await track();
+    const toggle = t.$('timerToggle');
+    toggle.focus();
+    ok(t.document.activeElement === toggle, 'a11y: fokus awal di tombol toolbar');
+    t.app().gate();
+    ok(t.visible('ownerModal') && t.document.activeElement === t.$('pin'), 'a11y: membuka dialog memindahkan fokus ke input PIN');
+    const dlgRole = t.document.querySelector('#ownerModal .modal');
+    ok(dlgRole.getAttribute('role') === 'dialog' && dlgRole.getAttribute('aria-modal') === 'true', 'a11y: modal punya role dialog + aria-modal');
+    // Tab dari elemen terakhir di dalam dialog harus berputar ke elemen pertama
+    const focusables = [...t.document.querySelectorAll('#ownerModal button, #ownerModal input')].filter(el => !el.disabled && !el.classList.contains('hidden'));
+    ok(focusables.length >= 2, 'a11y: dialog punya lebih dari satu elemen fokus');
+    focusables[focusables.length - 1].focus();
+    t.document.body.dispatchEvent(new t.window.KeyboardEvent('keydown', { key: 'Tab', bubbles: true }));
+    ok(t.document.activeElement === focusables[0], 'a11y: Tab di elemen terakhir berputar ke elemen pertama');
+    focusables[0].focus();
+    t.document.body.dispatchEvent(new t.window.KeyboardEvent('keydown', { key: 'Tab', shiftKey: true, bubbles: true }));
+    ok(t.document.activeElement === focusables[focusables.length - 1], 'a11y: Shift+Tab di elemen pertama berputar ke elemen terakhir');
+    t.document.body.dispatchEvent(new t.window.KeyboardEvent('keydown', { key: 'Escape', bubbles: true }));
+    ok(!t.visible('ownerModal') && t.document.activeElement === toggle, 'a11y: fokus kembali ke tombol pemicu setelah dialog ditutup');
+
+    // aria-live pada pertanyaan & status
+    t.document.querySelector('[data-game="truth"]').click();
+    const q = t.document.querySelector('#gameBody .question');
+    ok(q.getAttribute('aria-live') === 'polite', 'a11y: pertanyaan punya aria-live polite');
+    ok(t.$('toast').getAttribute('aria-live') === 'polite' && t.$('toast').getAttribute('role') === 'status', 'a11y: toast tetap region status');
+
+    // CSS: target sentuh & reduced motion
+    const html = t.document.documentElement.outerHTML;
+    ok(/prefers-reduced-motion/.test(html), 'a11y: CSS menghormati prefers-reduced-motion');
+    ok(/min-height:44px/.test(html), 'a11y: tombol kecil punya target sentuh minimal 44px');
+    ok(/\.iconbtn\{width:44px;height:44px/.test(html), 'a11y: tombol ikon 44x44');
+
+    // fx menghormati reduced motion saat runtime
+    const t2 = await track();
+    t2.window.matchMedia = () => ({ matches: true, addListener() {}, removeListener() {}, addEventListener() {}, removeEventListener() {} });
+    t2.window.DuaFx.confetti(12);
+    t2.window.DuaFx.floatEmoji('💗');
+    ok(t2.document.querySelectorAll('#fxLayer .fx-p, #fxLayer .fx-float').length === 0, 'reduced motion: tidak ada partikel dibuat');
+    t2.window.matchMedia = () => ({ matches: false, addListener() {}, removeListener() {}, addEventListener() {}, removeEventListener() {} });
+    t2.window.DuaFx.confetti(12);
+    ok(t2.document.querySelectorAll('#fxLayer .fx-p').length > 0, 'motion normal: partikel tetap muncul');
+  });
+
   console.log(`\nHASIL: ${pass} lulus, ${fail} gagal`);
   if (fail) { console.log('GAGAL:'); failures.slice(0, 30).forEach(f => console.log(' - ' + f)); }
   await stopServer();

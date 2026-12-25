@@ -427,7 +427,7 @@
     body.textContent = '';
     const addQ = text => {
       if (!text) return;
-      const q = D.createElement('div'); q.className = 'question'; q.textContent = text; body.appendChild(q);
+      const q = D.createElement('div'); q.className = 'question'; q.textContent = text; q.setAttribute('aria-live', 'polite'); body.appendChild(q);
     };
     const addNote = text => {
       if (!text) return;
@@ -512,7 +512,7 @@
     const body = $('gameBody');
     body.textContent = '';
     const name = local.s.names[p];
-    const q = D.createElement('div'); q.className = 'question'; q.textContent = 'Berikan perangkat ke ' + name;
+    const q = D.createElement('div'); q.className = 'question'; q.textContent = 'Berikan perangkat ke ' + name; q.setAttribute('aria-live', 'polite');
     body.appendChild(q);
     const wrap = D.createElement('div'); wrap.className = 'choices';
     const b = D.createElement('button'); b.type = 'button'; b.className = 'choice'; b.textContent = 'Saya ' + name;
@@ -669,6 +669,7 @@
   }
 
   function showConn(msg, canRetry) {
+    rememberFocus();
     $('connMsg').textContent = msg;
     $('retryConn').classList.toggle('hidden', !canRetry);
     $('connModal').classList.remove('hidden');
@@ -690,6 +691,7 @@
     pendingJoin = null;
     clearHash();
     $('connModal').classList.add('hidden');
+    restoreFocus();
     renderAll();
   }
 
@@ -830,12 +832,38 @@
   const PIN_MAX_FAIL = 5, PIN_LOCK_MS = 30000;
   let pinFails = 0, pinLockUntil = 0;
 
+  // ---------- dialog: ingat fokus, trap Tab, kembalikan fokus ----------
+  let dialogReturnFocus = null;
+  function activeDialog() {
+    const ids = ['connModal', 'ownerModal', 'ownerPanel'];
+    for (let i = 0; i < ids.length; i++) {
+      const el = $(ids[i]);
+      if (el && !el.classList.contains('hidden')) return el;
+    }
+    return null;
+  }
+  function rememberFocus() {
+    if (dialogReturnFocus) return;
+    const a = D.activeElement;
+    if (a && a !== D.body && D.contains(a)) dialogReturnFocus = a;
+  }
+  function restoreFocus() {
+    const el = dialogReturnFocus;
+    dialogReturnFocus = null;
+    if (el && D.contains(el) && typeof el.focus === 'function') { try { el.focus(); } catch (e) {} }
+  }
+  function dialogFocusables(root) {
+    return Array.prototype.slice.call(root.querySelectorAll('button, input, select, textarea, a[href], [tabindex]:not([tabindex="-1"])'))
+      .filter(el => !el.disabled && !el.classList.contains('hidden') && !(el.closest && el.closest('.hidden')));
+  }
+
   function gate() {
+    rememberFocus();
     if (owner) $('ownerPanel').classList.remove('hidden');
     else { $('ownerModal').classList.remove('hidden'); $('pin').focus(); }
   }
-  function closeOwnerModal() { $('ownerModal').classList.add('hidden'); $('pin').value = ''; }
-  function closeOwnerPanel() { $('reset').textContent = 'Reset hasil'; $('ownerPanel').classList.add('hidden'); }
+  function closeOwnerModal() { $('ownerModal').classList.add('hidden'); $('pin').value = ''; restoreFocus(); }
+  function closeOwnerPanel() { $('reset').textContent = 'Reset hasil'; $('ownerPanel').classList.add('hidden'); restoreFocus(); }
 
   async function unlock() {
     const now = Date.now();
@@ -976,9 +1004,24 @@
   // shortcut keyboard: 1-9 pilih opsi, Enter lanjut
   D.addEventListener('keydown', e => {
     if (e.metaKey || e.ctrlKey || e.altKey) return;
-    if (e.key === 'Escape') {
-      if (!$('ownerModal').classList.contains('hidden')) { closeOwnerModal(); return; }
-      if (!$('ownerPanel').classList.contains('hidden')) { closeOwnerPanel(); return; }
+    // Dialog terbuka: Tab berputar di dalam dialog, Escape menutup.
+    const dlg = activeDialog();
+    if (dlg) {
+      if (e.key === 'Tab') {
+        const f = dialogFocusables(dlg);
+        if (f.length) {
+          const first = f[0], last = f[f.length - 1];
+          const cur = D.activeElement;
+          const inside = dlg.contains(cur);
+          if (e.shiftKey && (cur === first || !inside)) { e.preventDefault(); last.focus(); }
+          else if (!e.shiftKey && (cur === last || !inside)) { e.preventDefault(); first.focus(); }
+        }
+        return;
+      }
+      if (e.key === 'Escape') {
+        if (dlg.id === 'ownerModal') { closeOwnerModal(); return; }
+        if (dlg.id === 'ownerPanel') { closeOwnerPanel(); return; }
+      }
     }
     const tag = (e.target && e.target.tagName || '').toLowerCase();
     if (tag === 'input' || tag === 'textarea' || tag === 'select' || tag === 'button') return;

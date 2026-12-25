@@ -46,6 +46,13 @@ button,input,select{font:inherit}button{cursor:pointer;border:0}:focus-visible{o
 .badge.on{opacity:1;color:var(--ink);border-color:#f3a8c0;background:#fff0f5;box-shadow:0 4px 12px #ff729b22}
 .badge-emoji{font-size:15px}
 .share{margin-top:14px}
+/* --- aksesibilitas: target sentuh >= 44px & hormati reduced motion --- */
+.iconbtn{width:44px;height:44px;font-size:18px}
+.chipbtn,.tab,.react,.choice,.btn.small{min-height:44px}
+@media (prefers-reduced-motion:reduce){
+  *,*::before,*::after{animation-duration:.001ms!important;animation-iteration-count:1!important;transition-duration:.001ms!important}
+  .fx-layer{display:none}
+}
 html.dark{--bg:#130e1a;--ink:#f3ebf7;--muted:#a795b0;--pink:#ff86aa;--pink2:#3a2638;--purple:#a996ff;--line:#382a42;--card:#1e1626}
 html.dark body{background:radial-gradient(circle at 8% 4%,#34182b 0,transparent 32%),radial-gradient(circle at 95% 90%,#231d46 0,transparent 34%),var(--bg)}
 html.dark .panel{background:#1e1626d9;border-color:var(--line);box-shadow:0 15px 45px #00000055}

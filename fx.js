@@ -8,6 +8,11 @@
   let layer = null;
   let ac = null;
 
+  function reduceMotion() {
+    try { return !!(W.matchMedia && W.matchMedia('(prefers-reduced-motion: reduce)').matches); }
+    catch (e) { return false; }
+  }
+
   function ensureLayer() {
     if (layer && layer.parentNode) return layer;
     layer = D.getElementById('fxLayer');
@@ -22,6 +27,7 @@
   }
 
   function spawn(chars, count, kind) {
+    if (reduceMotion()) return;
     const host = ensureLayer();
     const w = W.innerWidth || 900, h = W.innerHeight || 700;
     const n = Math.max(1, count | 0);
@@ -93,10 +99,12 @@
   }
 
   function vibrate(pattern) {
+    if (reduceMotion()) return;
     try { if (typeof W.navigator.vibrate === 'function') W.navigator.vibrate(pattern); } catch (e) { /* abaikan */ }
   }
 
   function floatEmoji(ch) {
+    if (reduceMotion()) return;
     const host = ensureLayer();
     const p = D.createElement('span');
     p.className = 'fx-float';
