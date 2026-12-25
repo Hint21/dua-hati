@@ -544,6 +544,7 @@
       if (st.state === 'waiting') return 'Menunggu pasangan bergabung… Bagikan kode atau link ke pasanganmu.';
       if (st.state === 'connected') return (st.guestName || 'Tamu') + ' sudah bergabung ♡';
       if (st.state === 'guest-left') return (st.guestName || 'Tamu') + ' terputus — menunggu dia bergabung lagi…';
+      if (st.state === 'reconnecting') return 'Koneksi ke server terputus, mencoba menyambung ulang…';
       if (st.state === 'error') return st.error || 'Terjadi gangguan koneksi.';
       return 'Menyiapkan room…';
     }

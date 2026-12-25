@@ -311,6 +311,59 @@ const state = t => t.app().online && t.app().online.status;
     fail++; failures.push('ERROR makeCode: ' + (e2 && e2.message)); console.log('ERROR makeCode:', e2 && e2.message);
   }
 
+  // --- 13. Room yatim, host bisu (timeout), reconnect host & tamu ---
+  try {
+    const t = await open();
+    const O = t.window.DuaOnline, F = fake.Peer, E3 = t.window.DuaEngine;
+    const eng = E3.createSession({ mode: 'online', names: ['A', 'B'] });
+    const hs = [], gs = [], gclose = [];
+    const api = O.host({ code: 'HSTAB', hostName: 'A', engine: eng, PeerCtor: F, onStatus(s) { hs.push(s.state); } });
+    await waitFor(() => hs.includes('waiting'), 'host iso: siap menunggu');
+    const gj = O.join({
+      code: 'HSTAB', name: 'B', PeerCtor: F, timeoutMs: 800,
+      onStatus(s) { gs.push(s.state); }, onClose(r) { gclose.push(r); },
+    });
+    await waitFor(() => gs.includes('connected'), 'tamu iso: terhubung');
+    ok(hs.includes('connected'), 'host iso: melaporkan connected saat tamu masuk');
+    // host kehilangan sinyal broker lalu pulih
+    api.peer._drop();
+    await waitFor(() => hs.includes('reconnecting'), 'host iso: melaporkan reconnecting');
+    await waitFor(() => hs.lastIndexOf('connected') > hs.indexOf('reconnecting'), 'host iso: pulih ke connected setelah reconnect');
+    // tamu kehilangan sinyal broker lalu pulih (dulu nyangkut di reconnecting)
+    gj.peer._drop();
+    await waitFor(() => gs.includes('reconnecting'), 'tamu iso: melaporkan reconnecting');
+    await waitFor(() => gs.lastIndexOf('connected') > gs.indexOf('reconnecting'), 'tamu iso: kembali connected, tidak nyangkut');
+    // host hilang -> kode lama jadi room yatim
+    api.destroy('left');
+    await waitFor(() => !fake.registry.has('duahati-v1-HSTAB'), 'id room lama dilepas');
+    const yc = [];
+    O.join({ code: 'HSTAB', name: 'C', PeerCtor: F, timeoutMs: 800, onClose(r) { yc.push(r); } });
+    await waitFor(() => yc.length === 1, 'join ke room yatim ditutup');
+    ok(yc[0] === 'not-found', 'room yatim -> not-found: ' + yc[0]);
+    // host yang id-nya masih hidup tapi tidak pernah menyambut -> timeout, bukan menggantung
+    const zombie = new F('duahati-v1-ZZZZZ');
+    await waitFor(() => fake.registry.has('duahati-v1-ZZZZZ'), 'host zombie terdaftar');
+    const zc = [], zs = [];
+    O.join({ code: 'ZZZZZ', name: 'D', PeerCtor: F, timeoutMs: 150, onStatus(s) { zs.push(s.state); }, onClose(r) { zc.push(r); } });
+    await waitFor(() => zc.length === 1, 'join ke host bisu berakhir timeout', 3000);
+    ok(zc[0] === 'not-found', 'host bisu -> not-found setelah timeout: ' + zc[0]);
+    ok(zs.includes('connecting') && !zs.includes('connected'), 'host bisu: status tidak pernah connected');
+    zombie.destroy();
+    // kode tidak valid langsung ditolak lokal, tanpa menyentuh jaringan
+    const bc = [];
+    O.join({ code: 'ABC', name: 'E', PeerCtor: F, onClose(r) { bc.push(r); } });
+    await waitFor(() => bc.length === 1, 'kode pendek ditolak langsung');
+    ok(bc[0] === 'not-found', 'kode < 5 karakter -> not-found: ' + bc[0]);
+    // kode room dari luar yang kotor tidak dipakai mentah sebagai id PeerJS
+    const dirtyStatus = [];
+    const dirty = O.host({ code: 'a b!c', hostName: 'X', engine: eng, PeerCtor: F, onStatus(s) { dirtyStatus.push(s.state); } });
+    await waitFor(() => dirtyStatus.includes('waiting'), 'host dengan kode kotor tetap membuka room');
+    ok(/^[ABCDEFGHJKMNPQRSTUVWXYZ23456789]{5}$/.test(dirty.code), 'kode kotor diganti kode valid: ' + dirty.code);
+    dirty.destroy('left');
+  } catch (e3) {
+    fail++; failures.push('ERROR iso online: ' + (e3 && e3.message)); console.log('ERROR iso online:', e3 && e3.stack || e3);
+  }
+
   console.log(`\nHASIL: ${pass} lulus, ${fail} gagal`);
   if (fail) { console.log('GAGAL:'); failures.slice(0, 30).forEach(f => console.log(' - ' + f)); }
   live.forEach(t => { try { t.close(); } catch (e) {} });

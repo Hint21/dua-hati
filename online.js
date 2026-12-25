@@ -49,7 +49,10 @@
     const onClose = typeof opts.onClose === 'function' ? opts.onClose : noop;
     const onCode = typeof opts.onCode === 'function' ? opts.onCode : noop;
 
-    let code = String(opts.code || makeCode()).toUpperCase();
+    // Kode room dari luar (mis. URL) tidak boleh dipercaya mentah: id PeerJS kotor
+    // membuat 'invalid-id' dan room tak pernah terbuka.
+    const wanted = String(opts.code || '').toUpperCase();
+    let code = CODE_RE.test(wanted) ? wanted : makeCode();
     let peer = null, guest = null, guestOpen = false, guestName = '', destroyed = false, tries = 0;
 
     function status(state, extra) {
@@ -113,7 +116,14 @@
     function createPeer() {
       try { peer = new Ctor(PREFIX + code); }
       catch (e) { status('error', { error: 'Library online belum termuat. Muat ulang halaman.' }); return; }
-      peer.on('open', () => { if (destroyed) return; tries = 0; if (!guest) status('waiting'); });
+      peer.on('open', () => {
+        if (destroyed) return;
+        tries = 0;
+        // Setelah broker tersambung ulang, pertahankan status yang benar:
+        // tamu yang masih terhubung tetap 'connected', bukan nyangkut 'reconnecting'.
+        if (guest && guestOpen) status('connected', { guestName });
+        else status('waiting');
+      });
       peer.on('connection', conn => handleConnection(conn));
       peer.on('error', err => {
         if (destroyed) return;
@@ -130,7 +140,14 @@
       });
       peer.on('disconnected', () => {
         if (destroyed) return;
+        status('reconnecting');
         try { peer.reconnect(); } catch (e) { /* abaikan */ }
+      });
+      // Broker menutup peer secara permanen (bukan sekadar sinyal putus):
+      // tanpa handler ini host diam saja seolah room masih hidup.
+      peer.on('close', () => {
+        if (destroyed) return;
+        status('error', { error: 'Koneksi ke server online terputus. Muat ulang halaman lalu buat room baru.' });
       });
     }
 
@@ -170,6 +187,7 @@
     const onClose = typeof opts.onClose === 'function' ? opts.onClose : noop;
     const timeoutMs = typeof opts.timeoutMs === 'number' ? opts.timeoutMs : 12000;
     let peer = null, conn = null, closed = false, welcomed = false, timer = null, tried = false;
+    let hostNameSeen = 'Pemain 1';
 
     function finish(reason) {
       if (closed) return;
@@ -194,7 +212,8 @@
       if (msg.t === 'welcome') {
         welcomed = true;
         clearTimeout(timer);
-        onStatus({ state: 'connected', hostName: cleanName(msg.hostName, 'Pemain 1') });
+        hostNameSeen = cleanName(msg.hostName, 'Pemain 1');
+        onStatus({ state: 'connected', hostName: hostNameSeen });
         if (msg.view && typeof msg.view === 'object') onView(msg.view);
         return;
       }
@@ -222,7 +241,13 @@
       return { send: () => false, leave() { closed = true; }, get peer() { return null; } };
     }
     peer.on('open', () => {
-      if (closed || tried) return;
+      if (closed) return;
+      if (tried) {
+        // Sinyal sudah tersambung lagi setelah putus: koneksi data P2P biasanya
+        // masih hidup, jadi jangan biarkan UI nyangkut di 'reconnecting'.
+        if (welcomed) onStatus({ state: 'connected', hostName: hostNameSeen });
+        return;
+      }
       tried = true;
       try { conn = peer.connect(PREFIX + code, { reliable: true }); }
       catch (e) { finish('network'); return; }
