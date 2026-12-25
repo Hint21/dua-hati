@@ -100,8 +100,8 @@
     return (days >= 0 ? days + ' hari bersama · ' : '') + 'Level ' + lvl;
   }
 
-  function renderHome() {
-    const s = local.s;
+  function renderHome(src) {
+    const s = src || local.s;
     [...$('themes').children].forEach(b => {
       const on = b.dataset.theme === s.theme;
       b.classList.toggle('on', on);
@@ -124,8 +124,14 @@
     hist.textContent = '';
     if (!s.hist.length) hist.textContent = 'Belum ada permainan selesai.';
     else s.hist.forEach(h => { const div = D.createElement('div'); div.textContent = h; hist.appendChild(div); });
-    const op = $('ownerPlayer');
-    [...op.options].forEach((o, p) => { o.textContent = s.names[p]; });
+    [...$('ownerPlayer').options].forEach((o, p) => { o.textContent = s.names[p] || ('Pemain ' + (p + 1)); });
+  }
+
+  function setPickersVisible(show) {
+    ['themePanel', 'gamesHead', 'games', 'stats', 'histHead', 'hist'].forEach(id => {
+      const el = $(id);
+      if (el) el.classList.toggle('hidden', !show);
+    });
   }
 
   // ---------- render permainan ----------
@@ -242,6 +248,7 @@
       return { p: 0, hand: false };
     }
     if (ph === 'prompt' || ph === 'mem') return { p: s.turn, hand: false };
+    if (ph === 'reveal' || ph === 'end') return { p: 0, hand: false };
     return { p: 0, hand: false };
   }
 
@@ -252,8 +259,89 @@
     renderView(v, { act: (action, value) => local.act(t.p, action, value) });
   }
 
+  // ---------- mode online ----------
+  let online = null;       // {role, seq, code, engine?, api, status, view}
+  let onlineSeq = 0;
+  let pendingJoin = null;  // {code, name} untuk tombol coba lagi
+
+  function onlineStatusText(o) {
+    const st = o.status || {};
+    if (o.role === 'host') {
+      if (st.state === 'waiting') return 'Menunggu pasangan bergabung… Bagikan kode atau link ke pasanganmu.';
+      if (st.state === 'connected') return (st.guestName || 'Tamu') + ' sudah bergabung ♡';
+      if (st.state === 'guest-left') return (st.guestName || 'Tamu') + ' terputus — menunggu dia bergabung lagi…';
+      if (st.state === 'error') return st.error || 'Terjadi gangguan koneksi.';
+      return 'Menyiapkan room…';
+    }
+    if (st.state === 'connecting') return 'Menyambungkan ke room…';
+    if (st.state === 'connected') {
+      const waiting = !o.view || o.view.phase === 'menu';
+      return 'Terhubung dengan ' + (st.hostName || 'host') + ' ♡' + (waiting ? ' Menunggu host memilih permainan…' : '');
+    }
+    if (st.state === 'reconnecting') return 'Koneksi terputus, mencoba menyambung ulang…';
+    if (st.state === 'error') return st.error || 'Koneksi bermasalah.';
+    return '';
+  }
+
+  function hostCtx() {
+    return { act: (action, value) => { const r = online.engine.act(0, action, value); if (r && r.ok === false) toast('Belum bisa: ' + (r.error || 'aksi ditolak')); return r; } };
+  }
+  function guestCtx() {
+    return { act: (action, value) => { if (online && online.api) online.api.send(action, value); return { ok: true }; } };
+  }
+
+  function hostSync() {
+    if (!online || online.role !== 'host') return;
+    online.view = online.engine.viewFor(0);
+    if (online.api) online.api.broadcast();
+    renderAll();
+  }
+
+  function renderOnline() {
+    const o = online;
+    if (!o) {
+      $('onlineSetup').classList.remove('hidden');
+      $('localSetup').classList.add('hidden');
+      $('roomPanel').classList.add('hidden');
+      $('connModal').classList.add('hidden');
+      $('back').classList.remove('hidden');
+      setPickersVisible(true);
+      $('home').classList.remove('hidden');
+      $('play').classList.add('hidden');
+      return;
+    }
+    $('onlineSetup').classList.add('hidden');
+    $('localSetup').classList.add('hidden');
+    $('roomPanel').classList.remove('hidden');
+    $('roomCode').textContent = o.code;
+    $('roomStatus').textContent = onlineStatusText(o);
+
+    if (o.role === 'host') {
+      renderHome(o.engine.s);
+      setPickersVisible(true);
+      $('back').classList.remove('hidden');
+      if (o.view.phase === 'menu') {
+        $('home').classList.remove('hidden'); $('play').classList.add('hidden');
+      } else {
+        $('home').classList.add('hidden'); $('play').classList.remove('hidden');
+        renderView(o.view, hostCtx());
+      }
+      return;
+    }
+    setPickersVisible(false);
+    $('back').classList.add('hidden');
+    if (o.view && o.view.phase !== 'menu') {
+      $('home').classList.add('hidden'); $('play').classList.remove('hidden');
+      renderView(o.view, guestCtx());
+    } else {
+      $('home').classList.remove('hidden'); $('play').classList.add('hidden');
+    }
+  }
+
   function renderAll() {
     if (mode === 'online') { renderOnline(); return; }
+    $('connModal').classList.add('hidden');
+    $('back').classList.remove('hidden');
     renderHome();
     if (local.s.phase === 'menu') {
       $('home').classList.remove('hidden');
@@ -265,41 +353,162 @@
     }
   }
 
-  // ---------- pemilih mode, tema, level, game ----------
+  // ---------- ganti mode & navigasi ----------
   function setMode(next) {
-    mode = next === 'online' ? 'online' : 'local';
+    const target = next === 'online' ? 'online' : 'local';
+    if (mode === 'online' && target === 'local' && online) leaveOnline();
+    mode = target;
     [...D.querySelectorAll('[data-mode]')].forEach(b => {
       const on = b.dataset.mode === mode;
       b.classList.toggle('on', on);
       b.setAttribute('aria-selected', on ? 'true' : 'false');
     });
     $('localSetup').classList.toggle('hidden', mode !== 'local');
-    $('onlineSetup').classList.toggle('hidden', mode !== 'online');
+    $('onlineSetup').classList.toggle('hidden', mode !== 'online' || !!online);
     renderAll();
   }
   [...D.querySelectorAll('[data-mode]')].forEach(b => b.addEventListener('click', () => setMode(b.dataset.mode)));
 
+  function setHashRoom(code) {
+    try { W.history.replaceState(null, '', W.location.pathname + W.location.search + '#room=' + code); }
+    catch (e) { W.location.hash = 'room=' + code; }
+  }
+  function clearHash() {
+    if ((W.location.hash || '').indexOf('#room=') === 0) {
+      try { W.history.replaceState(null, '', W.location.pathname + W.location.search); }
+      catch (e) { W.location.hash = ''; }
+    }
+  }
+
+  function showConn(msg, canRetry) {
+    $('connMsg').textContent = msg;
+    $('retryConn').classList.toggle('hidden', !canRetry);
+    $('connModal').classList.remove('hidden');
+  }
+
+  function destroyOnlineSilently() {
+    const o = online;
+    onlineSeq++;
+    online = null;
+    if (!o) return;
+    try {
+      if (o.role === 'guest') { if (o.api) o.api.leave(); }
+      else if (o.api) o.api.destroy('left');
+    } catch (e) { /* abaikan */ }
+  }
+
+  function leaveOnline() {
+    destroyOnlineSilently();
+    pendingJoin = null;
+    clearHash();
+    $('connModal').classList.add('hidden');
+    renderAll();
+  }
+
+  function startHost() {
+    if (online) return;
+    if (!W.DuaOnline) { toast('Fitur online belum termuat'); return; }
+    const name = ($('oname').value.trim() || 'Pemain 1').slice(0, 18);
+    const seq = ++onlineSeq;
+    const code = W.DuaOnline.makeCode();
+    const o = { role: 'host', seq, code, engine: null, api: null, status: { state: 'connecting' }, view: null };
+    const engine = E.createSession({
+      mode: 'online', names: [name, 'Pemain 2'], theme: 'mix', lvl: 'ringan',
+      onChange() { if (seq === onlineSeq && online === o) hostSync(); },
+    });
+    o.engine = engine;
+    o.view = engine.viewFor(0);
+    online = o;
+    $('connModal').classList.add('hidden');
+    setHashRoom(code);
+    renderAll();
+    try {
+      o.api = W.DuaOnline.host({
+        code, hostName: name, engine,
+        onStatus(st) { if (seq !== onlineSeq || online !== o) return; o.status = st; renderAll(); },
+        onClose() { /* host menutup sendiri lewat leaveOnline */ },
+        onCode(newCode) { if (seq !== onlineSeq || online !== o) return; o.code = newCode; setHashRoom(newCode); renderAll(); },
+      });
+    } catch (e) {
+      online = null;
+      toast('Gagal membuat room');
+      renderAll();
+    }
+  }
+
+  function beginJoin(rawCode, rawName) {
+    const code = String(rawCode || '').trim().toUpperCase();
+    if (!/^[ABCDEFGHJKMNPQRSTUVWXYZ23456789]{5}$/.test(code)) { toast('Kode room harus 5 huruf/angka'); return; }
+    if (!W.DuaOnline) { toast('Fitur online belum termuat'); return; }
+    const name = (String(rawName || '').trim() || 'Pemain 2').slice(0, 18);
+    destroyOnlineSilently();
+    const seq = ++onlineSeq;
+    pendingJoin = { code, name };
+    const o = { role: 'guest', seq, code, api: null, status: { state: 'connecting' }, view: null };
+    online = o;
+    $('connModal').classList.add('hidden');
+    renderAll();
+    try {
+      o.api = W.DuaOnline.join({
+        code, name,
+        onView(view) { if (seq !== onlineSeq || online !== o) return; o.view = view; renderAll(); },
+        onStatus(st) { if (seq !== onlineSeq || online !== o) return; o.status = st; renderAll(); },
+        onClose(reason) {
+          if (seq !== onlineSeq || online !== o) return;
+          o.status = { state: 'closed' };
+          const msg = reason === 'full' ? 'Room sudah penuh (2 pemain).'
+            : reason === 'not-found' ? 'Room tidak ditemukan. Periksa kode lalu coba lagi.'
+            : reason === 'host-left' ? 'Host keluar dari room.'
+            : reason === 'bye' ? 'Host keluar dari room.'
+            : reason === 'network' ? 'Koneksi terputus. Periksa jaringan lalu coba lagi.'
+            : 'Koneksi terputus.';
+          showConn(msg, reason !== 'full');
+          renderAll();
+        },
+      });
+    } catch (e) {
+      o.status = { state: 'error', error: 'Koneksi online bermasalah.' };
+      showConn('Koneksi online bermasalah. Coba lagi.', true);
+      renderAll();
+    }
+  }
+
+  function copyText(text, okMsg) {
+    const fallback = () => toast('Salin manual: ' + text);
+    let p = null;
+    try { p = W.navigator.clipboard && W.navigator.clipboard.writeText(text); } catch (e) { p = null; }
+    if (p && typeof p.then === 'function') p.then(() => toast(okMsg), fallback);
+    else fallback();
+  }
+
+  // ---------- event beranda ----------
   $('themes').addEventListener('click', e => {
     const b = e.target.closest && e.target.closest('[data-theme]');
     if (!b) return;
-    if (mode === 'online') { if (onlineApi && onlineApi.theme) onlineApi.theme(b.dataset.theme); return; }
+    if (mode === 'online') { if (online && online.role === 'host') hostCtx().act('theme', b.dataset.theme); return; }
     local.act(0, 'theme', b.dataset.theme);
   });
   $('levels').addEventListener('click', e => {
     const b = e.target.closest && e.target.closest('[data-lvl]');
     if (!b) return;
-    if (mode === 'online') { if (onlineApi && onlineApi.level) onlineApi.level(b.dataset.lvl); return; }
+    if (mode === 'online') { if (online && online.role === 'host') hostCtx().act('level', b.dataset.lvl); return; }
     local.act(0, 'level', b.dataset.lvl);
   });
   $('games').addEventListener('click', e => {
     const b = e.target.closest && e.target.closest('[data-game]');
     if (!b) return;
-    if (mode === 'online') { if (onlineApi && onlineApi.game) onlineApi.game(b.dataset.game); return; }
+    if (mode === 'online') { if (online && online.role === 'host') hostCtx().act('start', b.dataset.game); return; }
     const r = local.act(0, 'start', b.dataset.game);
     if (!r.ok) toast('Game belum bisa dimulai');
   });
   $('back').addEventListener('click', () => {
-    if (mode === 'online') { if (onlineApi && onlineApi.back) onlineApi.back(); return; }
+    if (mode === 'online') {
+      if (online && online.role === 'host') {
+        const r = online.engine.act(0, 'menu');
+        if (r && r.ok === false) toast('Belum bisa kembali ke beranda');
+      }
+      return;
+    }
     local.act(0, 'menu');
   });
 
@@ -312,6 +521,19 @@
     renderHome();
     toast('Profil tersimpan');
   });
+
+  $('createRoom').addEventListener('click', startHost);
+  $('joinRoom').addEventListener('click', () => beginJoin($('jcode').value, $('oname').value));
+  $('leaveRoom').addEventListener('click', leaveOnline);
+  $('copyCode').addEventListener('click', () => { if (online) copyText(online.code, 'Kode disalin'); });
+  $('copyLink').addEventListener('click', () => { if (online) copyText(W.location.origin + W.location.pathname + '#room=' + online.code, 'Link disalin'); });
+  $('retryConn').addEventListener('click', () => {
+    $('connModal').classList.add('hidden');
+    if (online && online.role === 'guest') beginJoin(online.code, pendingJoin ? pendingJoin.name : $('oname').value);
+    else if (pendingJoin) beginJoin(pendingJoin.code, pendingJoin.name);
+    else leaveOnline();
+  });
+  $('leaveConn').addEventListener('click', leaveOnline);
 
   // ---------- owner (khusus mode satu perangkat) ----------
   let owner = false, clicks = 0, clickTimer = null;
@@ -376,14 +598,20 @@
     $('reset').textContent = 'Reset hasil';
   });
 
-  // ---------- online (diisi online.js; tetap aman bila belum ada) ----------
-  let onlineApi = null;
-  function renderOnline() { if (onlineApi && onlineApi.render) onlineApi.render(); }
-
+  // ---------- hash: #kita-berdua & #room=KODE ----------
   function route() {
     const h = W.location.hash || '';
-    if (h === '#kita-berdua') gate();
-    else if (h.indexOf('#room=') === 0 && onlineApi && onlineApi.joinByHash) onlineApi.joinByHash(h.slice(6));
+    if (h === '#kita-berdua') { if (mode === 'local') gate(); return; }
+    if (h.indexOf('#room=') === 0) {
+      const code = h.slice(6).trim().toUpperCase();
+      setMode('online');
+      if (!online && /^[A-Z0-9]{1,8}$/.test(code)) {
+        $('jcode').value = code;
+        const oname = $('oname');
+        if (oname && !oname.value && S.myname) oname.value = S.myname;
+        if (oname) oname.focus();
+      }
+    }
   }
 
   // ---------- mulai ----------
@@ -391,6 +619,7 @@
   $('p1').value = S.names[0];
   $('p2').value = S.names[1];
   $('anniv').value = S.anniv;
+  $('oname').value = S.myname || '';
   renderAll();
   route();
   W.addEventListener('hashchange', route);
@@ -398,8 +627,8 @@
   W.DUA_APP = {
     local, gate, toast, renderView, renderAll, setMode,
     setOwner(v) { owner = !!v; },
-    setOnline(api) { onlineApi = api || null; },
     get mode() { return mode; },
     get owner() { return owner; },
+    get online() { return online; },
   };
 })(window, document);

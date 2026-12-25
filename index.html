@@ -39,10 +39,26 @@ button,input,select{font:inherit}button{cursor:pointer;border:0}:focus-visible{o
     </div>
     <div class="note" style="margin-top:14px">Tips: isi nama kalian dulu. Nama, tema, dan skor tersimpan di perangkat ini.</div>
    </div>
-   <div id="onlineSetup" class="hidden"><p class="muted" style="margin:0">Fitur Main Online sedang disiapkan.</p></div>
-   <div id="roomPanel" class="hidden"></div>
+   <div id="onlineSetup" class="hidden">
+    <div class="setup">
+     <div class="field"><label for="oname">Nama kamu</label><input id="oname" maxlength="18" placeholder="Contoh: Aku" autocomplete="off"></div>
+     <div class="field"><label for="jcode">Kode room (untuk gabung)</label><input id="jcode" maxlength="5" placeholder="5 huruf" autocomplete="off" autocapitalize="characters" spellcheck="false"></div>
+     <button class="btn primary" id="createRoom" type="button">Buat Room ♡</button>
+     <button class="btn secondary" id="joinRoom" type="button">Gabung Room</button>
+    </div>
+    <p class="muted" style="margin:12px 4px 0;font-size:13px;line-height:1.5">Yang membuat room membagikan kode/link. Pasangan membuka link atau memasukkan kode yang sama.</p>
+   </div>
+   <div id="roomPanel" class="hidden">
+    <div class="room" style="margin-bottom:10px">
+     <span class="muted">Kode room</span><span class="roomcode" id="roomCode"></span>
+     <button class="btn secondary small" id="copyCode" type="button">Salin kode</button>
+     <button class="btn secondary small" id="copyLink" type="button">Salin link</button>
+     <button class="btn quiet small" id="leaveRoom" type="button">Keluar</button>
+    </div>
+    <div class="note" id="roomStatus" role="status" aria-live="polite"></div>
+   </div>
   </section>
-  <section class="panel" style="margin-top:14px">
+  <section class="panel" id="themePanel" style="margin-top:14px">
    <div class="section-head" style="margin-top:0"><h2>Tema kartu</h2><span class="chip" id="themeName">🎲 Campur</span></div>
    <div class="chips" id="themes" role="group" aria-label="Pilih tema kartu"></div>
    <p class="muted" id="themeDesc" style="margin:11px 4px 0;font-size:13px;line-height:1.5"></p>
@@ -51,14 +67,14 @@ button,input,select{font:inherit}button{cursor:pointer;border:0}:focus-visible{o
     <button class="chipbtn" type="button" data-lvl="berani">🔥 Berani</button>
    </div>
   </section>
-  <div class="section-head"><h2>Pilih permainan</h2><span class="muted" id="turnLabel">Level 1</span></div>
+  <div class="section-head" id="gamesHead"><h2>Pilih permainan</h2><span class="muted" id="turnLabel">Level 1</span></div>
   <div class="games" id="games"></div>
-  <div class="stats">
+  <div class="stats" id="stats">
    <div class="stat"><strong id="score1">0</strong><span id="name1stat">Pemain 1 · poin</span></div>
    <div class="stat"><strong id="score2">0</strong><span id="name2stat">Pemain 2 · poin</span></div>
    <div class="stat"><strong id="rounds">0</strong><span>RONDE DIMAINKAN</span></div>
   </div>
-  <div class="section-head"><h2>Riwayat permainan</h2></div><div class="panel muted" id="hist"></div>
+  <div class="section-head" id="histHead"><h2>Riwayat permainan</h2></div><div class="panel muted" id="hist"></div>
  </main>
  <section id="play" class="gameplay panel hidden">
   <div class="room"><button class="btn quiet small" id="back" type="button">← Beranda</button><span class="chip" id="gameTag">GAME</span><span class="chip" id="turnTag">Giliran</span></div>
@@ -71,6 +87,7 @@ button,input,select{font:inherit}button{cursor:pointer;border:0}:focus-visible{o
 <div class="toast" id="toast" role="status" aria-live="polite"></div>
 <div class="overlay hidden" id="ownerModal"><div class="modal" role="dialog" aria-modal="true" aria-label="Area rahasia"><div class="chip">OWNER ACCESS</div><h2>Area rahasia 🤫</h2><p class="muted">Masukkan PIN pemilik untuk membuka kontrol rahasia.</p><input id="pin" type="password" inputmode="numeric" autocomplete="off" aria-label="PIN pemilik" placeholder="Kode"><button class="btn primary" type="button" id="unlock" style="width:100%">Buka akses</button><button class="btn quiet small" type="button" id="closeOwner" style="margin-top:8px">Tutup</button></div></div>
 <div class="overlay hidden" id="ownerPanel"><div class="modal" role="dialog" aria-modal="true" aria-label="Kontrol rahasia"><div class="chip">OWNER MODE ACTIVE</div><h2>Kontrol rahasia</h2><p class="muted">Kontrol ini hanya memengaruhi skor pada perangkat ini.</p><div class="field"><label for="ownerPlayer">Tambahkan poin ke pemain</label><select id="ownerPlayer" style="width:100%;padding:12px;border:1px solid var(--line);border-radius:12px;background:#fff;color:var(--ink)"><option value="0">Pemain 1</option><option value="1">Pemain 2</option></select></div><div class="field" style="margin-top:12px"><label for="ownerPoints">Jumlah poin</label><input id="ownerPoints" type="number" value="5"></div><button class="btn primary" type="button" id="addPoints" style="width:100%;margin-top:12px">Terapkan poin</button><div class="field" style="margin-top:14px"><label for="force">Kartu eksklusif berikutnya</label><input id="force" maxlength="160" autocomplete="off"></div><button class="btn secondary" type="button" id="reset">Reset hasil</button> <button class="btn quiet small" type="button" id="closePanel" style="margin-top:10px">Tutup</button></div></div>
+<div class="overlay hidden" id="connModal"><div class="modal" role="dialog" aria-modal="true" aria-label="Status koneksi"><div class="chip">KONEKSI ONLINE</div><h2 id="connTitle">Koneksi terputus</h2><p class="muted" id="connMsg"></p><button class="btn primary" type="button" id="retryConn" style="width:100%">Coba Sambung Ulang</button><button class="btn quiet small" type="button" id="leaveConn" style="margin-top:8px">Keluar</button></div></div>
 <script src="content/themes.js"></script>
 <script src="content/manis.js"></script>
 <script src="content/kenalan.js"></script>
@@ -81,6 +98,8 @@ button,input,select{font:inherit}button{cursor:pointer;border:0}:focus-visible{o
 <script src="content/romantis.js"></script>
 <script src="content/harian.js"></script>
 <script src="engine.js"></script>
+<script src="vendor/peerjs.min.js"></script>
+<script src="online.js"></script>
 <script src="app.js"></script>
 </body>
 </html>
