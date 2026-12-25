@@ -37,8 +37,10 @@ Membutuhkan Node 24 dan `jsdom` (tes `flow` & `online`). Contoh di Windows:
 $env:NODE_PATH="$env:TEMP\duahati-test\node_modules"
 node test\content.test.cjs
 node test\engine.test.cjs
+node test\audit.cjs          # sapuan 9 game x 9 tema x 2 level
 node test\flow.test.cjs
 node test\online.test.cjs
+node test\pin.test.cjs <KODE>  # verifikasi kode akses owner, tanpa ditulis di repo
 ```
 
 ## Catatan
