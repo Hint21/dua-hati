@@ -6,7 +6,7 @@ window.DUA_THEMES = [
   { id: 'kenangan', name: 'Kenangan Kita', emoji: '📸', desc: 'Mengulang momen, cerita, dan hal kecil yang sudah kalian lalui.' },
   { id: 'masadepan', name: 'Masa Depan', emoji: '🔮', desc: 'Impian, rencana, dan gambaran kalian beberapa tahun ke depan.' },
   { id: 'lucu', name: 'Lucu & Konyol', emoji: '🤪', desc: 'Receh, jahil, dan bikin ketawa sampai lupa waktu.' },
-  { id: 'romantis', name: 'Romantis & Flirty', emoji: '🌹', desc: 'Manis, menggoda, tetap saling menghargai dan nyaman.' },
+  { id: 'romantis', name: 'Romantis & Flirty', emoji: '🌹', desc: 'Romantis, manis, menggoda, tetap saling menghargai dan nyaman.' },
   { id: 'harian', name: 'Sehari-hari', emoji: '🏠', desc: 'Hal kecil yang terjadi tiap hari, dari bangun sampai tidur lagi.' },
 ];
 

@@ -1,157 +1,154 @@
-// Tes alur Dua Hati di jsdom. Jalankan: npm i jsdom && node test/flow.test.cjs
-const fs = require('fs'), path = require('path');
-const { JSDOM } = require('jsdom');
-const FILE = process.argv[2] || path.join(__dirname, '..', 'index.html');
-const html = fs.readFileSync(FILE, 'utf8');
+// Tes alur UI lokal Dua Hati (jsdom + server statis dari test/helpers.cjs).
+// Jalankan: NODE_PATH=<node_modules jsdom> node test/flow.test.cjs
+const { boot, stopServer } = require('./helpers.cjs');
 let pass = 0, fail = 0;
-const ok = (c, m) => { if (c) { pass++; console.log('PASS', m); } else { fail++; console.log('FAIL', m); } };
-const boot = (storage) => new JSDOM(html, {
-  runScripts: 'dangerously', url: 'https://hint21.github.io/dua-hati/', pretendToBeVisual: true,
-  beforeParse(w) { if (storage) w.localStorage.setItem('duahati', storage); },
-});
-const doc = d => d.window.document;
-const $ = (d, id) => doc(d).getElementById(id);
-const visible = (d, id) => !$(d, id).classList.contains('hidden');
-const allButtons = d => [...doc(d).querySelectorAll('button')].filter(b => !b.closest('.hidden'));
-const T = (d, s) => allButtons(d).find(b => b.textContent.trim() === s);
-const TX = (d, re) => allButtons(d).find(b => re.test(b.textContent.trim()));
-const click = (d, b) => { if (!b) throw new Error('tombol tidak ditemukan'); b.click(); };
-const q = d => $(d, 'gameBody').querySelector('.question')?.textContent || '';
-const choices = d => [...$(d, 'gameBody').querySelectorAll('.choices button')];
-const sleep = ms => new Promise(r => setTimeout(r, ms));
+const failures = [];
+const ok = (c, m) => { if (c) { pass++; } else { fail++; failures.push(m); console.log('FAIL', m); } };
+const open = async opts => {
+  const t = await boot(opts);
+  if (opts && opts.hash) {
+    // hash sudah ada di URL saat boot; route dijalankan app
+  }
+  return t;
+};
+const setProfile = (t, n1, n2) => { t.$('p1').value = n1; t.$('p2').value = n2; t.$('start').click(); };
+const hasText = (t, s) => t.buttons().some(b => b.textContent.trim() === s);
 
 (async () => {
-  // --- 1. Truth or Dare: poin, ganti giliran, selesai, riwayat
-  {
-    const d = boot(), w = d.window;
-    $(d, 'p1').value = 'Ayu'; $(d, 'p2').value = 'Bima';
-    click(d, $(d, 'start'));
-    ok($(d, 'score1').textContent === '0' && $(d, 'score2').textContent === '0', 'truth: skor awal 0-0');
-    click(d, doc(d).querySelector('[data-game="truth"]'));
-    ok(visible(d, 'play') && !visible(d, 'home'), 'truth: layar permainan terbuka');
-    ok($(d, 'turnTag').textContent.includes('Ayu'), 'truth: giliran pertama Ayu');
-    ok(/^(Jujur|Tantangan):/.test(q(d)), 'truth: kartu tampil');
-    click(d, T(d, 'Selesai'));
-    ok($(d, 'score1').textContent === '1' && $(d, 'score2').textContent === '0', 'truth: Selesai -> poin untuk Ayu');
-    ok($(d, 'turnTag').textContent.includes('Bima'), 'truth: giliran pindah ke Bima');
-    click(d, T(d, 'Lewati'));
-    ok($(d, 'score1').textContent === '1' && $(d, 'score2').textContent === '0', 'truth: Lewati -> tanpa poin');
-    ok($(d, 'turnTag').textContent.includes('Ayu'), 'truth: giliran kembali ke Ayu');
+  let live = [];
+  const track = async opts => { const t = await open(opts); live.push(t); return t; };
+  const done = () => { live.forEach(t => t.close()); live = []; };
+  const run = async (name, fn) => {
+    try { await fn(); } catch (e) { fail++; failures.push(name + ': ' + (e && e.message || e)); console.log('FAIL', name, '-', e && e.message); }
+    done();
+  };
+
+  // --- 1. Truth or Dare: nama, poin, giliran, selesai, riwayat, ganti game
+  await run('truth', async () => {
+    const t = await track(), { $ } = t;
+    setProfile(t, 'Ayu', 'Bima');
+    ok(t.app().local.s.names[0] === 'Ayu' && t.app().local.s.names[1] === 'Bima', 'truth: nama tersimpan di sesi');
+    ok($('score1').textContent === '0' && $('score2').textContent === '0', 'truth: skor awal 0-0');
+    t.document.querySelector('[data-game="truth"]').click();
+    ok(t.visible('play') && !t.visible('home'), 'truth: layar permainan terbuka');
+    ok($('turnTag').textContent.includes('Ayu'), 'truth: giliran pertama Ayu');
+    ok(/^(Jujur|Tantangan):/.test(t.q()), 'truth: kartu tampil: ' + t.q());
+    t.clickText('Selesai');
+    ok($('score1').textContent === '1' && $('score2').textContent === '0', 'truth: Selesai -> poin untuk Ayu');
+    ok($('turnTag').textContent.includes('Bima'), 'truth: giliran pindah ke Bima');
+    t.clickText('Lewati');
+    ok($('score1').textContent === '1' && $('score2').textContent === '0', 'truth: Lewati -> tanpa poin');
+    ok($('turnTag').textContent.includes('Ayu'), 'truth: giliran kembali ke Ayu');
     let guard = 0;
-    while ($(d, 'progress').textContent !== 'Selesai' && guard++ < 20) click(d, T(d, 'Selesai'));
-    ok($(d, 'progress').textContent === 'Selesai', 'truth: semua kartu habis -> layar hasil');
-    ok(/menang|Seri/.test(q(d)), 'truth: hasil menampilkan pemenang/seri: ' + q(d));
-    ok(T(d, 'Main lagi') && T(d, 'Beranda'), 'truth: hasil punya tombol Main lagi & Beranda');
-    click(d, T(d, 'Beranda'));
-    ok(visible(d, 'home') && !visible(d, 'play'), 'Beranda: kembali ke menu');
-    ok(($(d, 'hist').textContent || '').includes('Truth or Dare'), 'Riwayat: permainan tercatat');
-  }
+    while ($('progress').textContent !== 'Selesai' && guard++ < 20) t.clickText('Selesai');
+    ok($('progress').textContent === 'Selesai', 'truth: semua kartu habis -> layar hasil');
+    ok(/menang|Seri/.test(t.q()), 'truth: hasil menampilkan pemenang/seri: ' + t.q());
+    ok(hasText(t, 'Main lagi') && hasText(t, 'Ganti game'), 'truth: hasil punya tombol Main lagi & Ganti game');
+    t.clickText('Ganti game');
+    ok(t.visible('home') && !t.visible('play'), 'Ganti game: kembali ke menu');
+    ok(($('hist').textContent || '').includes('Truth or Dare'), 'Riwayat: permainan tercatat');
+  });
 
-  // --- 2. Would You Rather: kompak dapat poin, beda tidak
-  {
-    const d = boot();
-    $(d, 'p1').value = 'Ayu'; $(d, 'p2').value = 'Bima';
-    click(d, $(d, 'start'));
-    click(d, doc(d).querySelector('[data-game="rather"]'));
-    ok(/Berikan perangkat ke Ayu/.test(q(d)), 'rather: minta serah ke Ayu dulu');
-    click(d, T(d, 'Saya Ayu'));
-    ok(choices(d).length === 2, 'rather: 2 pilihan');
-    const pick = choices(d)[0].textContent;
-    click(d, T(d, pick));
-    ok(/Berikan perangkat ke Bima/.test(q(d)), 'rather: serah ke Bima');
-    click(d, T(d, 'Saya Bima'));
-    click(d, T(d, pick));
-    ok(q(d).startsWith('Kompak!'), 'rather: sepakat -> Kompak');
-    let s1 = +$(d, 'score1').textContent, s2 = +$(d, 'score2').textContent;
-    click(d, T(d, 'Lanjut'));
-    ok(+$(d, 'score1').textContent === s1 + 1 && +$(d, 'score2').textContent === s2 + 1, 'rather: kompak -> keduanya +1');
-    ok($(d, 'turnTag').textContent.includes('Bima'), 'rather: giliran pindah ke Bima setelah kartu');
-    click(d, T(d, 'Saya Bima'));
-    const first = choices(d)[0].textContent;
-    click(d, T(d, first));
-    click(d, T(d, 'Saya Ayu'));
-    const other = choices(d).find(b => b.textContent !== first);
-    click(d, other);
-    ok(q(d).startsWith('Beda:'), 'rather: beda -> Beda');
-    s1 = +$(d, 'score1').textContent; s2 = +$(d, 'score2').textContent;
-    click(d, T(d, 'Lanjut'));
-    ok(+$(d, 'score1').textContent === s1 && +$(d, 'score2').textContent === s2, 'rather: beda -> tanpa poin');
-  }
+  // --- 2. Would You Rather: serah perangkat, kompak dapat poin, beda tidak
+  await run('rather', async () => {
+    const t = await track(), { $ } = t;
+    setProfile(t, 'Ayu', 'Bima');
+    t.document.querySelector('[data-game="rather"]').click();
+    ok(/Berikan perangkat ke Ayu/.test(t.q()), 'rather: minta serah ke Ayu dulu');
+    t.clickText('Saya Ayu');
+    ok(t.choices().length === 2, 'rather: 2 pilihan');
+    const pick = t.choices()[0].textContent;
+    t.clickText(pick);
+    ok(/Berikan perangkat ke Bima/.test(t.q()), 'rather: serah ke Bima');
+    t.clickText('Saya Bima');
+    t.clickText(pick);
+    ok(t.q().startsWith('Kompak!'), 'rather: sepakat -> Kompak: ' + t.q());
+    ok(+$('score1').textContent === 1 && +$('score2').textContent === 1, 'rather: kompak -> keduanya +1');
+    t.clickText('Lanjut');
+    ok($('turnTag').textContent.includes('Bima'), 'rather: giliran pindah ke Bima setelah kartu');
+    t.clickText('Saya Bima');
+    const first = t.choices()[0].textContent;
+    t.clickText(first);
+    t.clickText('Saya Ayu');
+    const other = t.choices().find(b => b.textContent !== first);
+    other.click();
+    ok(t.q().startsWith('Beda:'), 'rather: beda -> Beda: ' + t.q());
+    const s1 = +$('score1').textContent, s2 = +$('score2').textContent;
+    ok(s1 === 1 && s2 === 1, 'rather: beda -> tanpa poin');
+    t.clickText('Lanjut');
+    ok(+$('score1').textContent === s1 && +$('score2').textContent === s2, 'rather: Lanjut tidak menambah poin');
+  });
 
-  // --- 3. Quiz: jawaban rahasia, pass device, Enter mengunci, poin penebak
-  {
-    const d = boot(), w = d.window;
-    $(d, 'p1').value = 'Ayu'; $(d, 'p2').value = 'Bima';
-    click(d, $(d, 'start'));
-    click(d, doc(d).querySelector('[data-game="quiz"]'));
-    ok(/Berikan perangkat ke Ayu/.test(q(d)), 'quiz: handoff ke Ayu');
-    click(d, T(d, 'Saya Ayu'));
-    ok(!!$(d, 'gameBody').querySelector('input[type=password]'), 'quiz: input jawaban rahasia ada');
-    click(d, T(d, 'Kunci jawaban'));
-    ok($(d, 'toast').textContent === 'Isi jawaban dulu', 'quiz: jawaban kosong ditolak');
-    const inp = $(d, 'gameBody').querySelector('input[type=password]');
+  // --- 3. Quiz: jawaban rahasia, serah perangkat, Enter mengunci, poin penebak
+  await run('quiz', async () => {
+    const t = await track(), { $ } = t;
+    setProfile(t, 'Ayu', 'Bima');
+    t.document.querySelector('[data-game="quiz"]').click();
+    ok(/Berikan perangkat ke Ayu/.test(t.q()), 'quiz: serah ke Ayu');
+    t.clickText('Saya Ayu');
+    ok(!!$('gameBody').querySelector('input[type=password]'), 'quiz: input jawaban rahasia ada');
+    t.clickText('Kunci jawaban');
+    ok(t.toast() === 'Isi jawaban dulu', 'quiz: jawaban kosong ditolak: ' + t.toast());
+    const inp = $('gameBody').querySelector('input[type=password]');
     inp.value = 'nasi goreng';
-    inp.dispatchEvent(new w.KeyboardEvent('keydown', { key: 'Enter', bubbles: true }));
-    const lockedByEnter = !$(d, 'gameBody').querySelector('input[type=password]');
-    ok(lockedByEnter, 'quiz: tombol Enter mengunci jawaban');
-    if (!lockedByEnter) click(d, T(d, 'Kunci jawaban'));
-    ok(/Berikan perangkat ke Bima/.test(q(d)), 'quiz: serah ke Bima');
-    click(d, T(d, 'Saya Bima'));
-    ok(q(d).includes('ucapkan tebakanmu'), 'quiz: Bima diminta menebak');
-    click(d, T(d, 'Sudah menebak, buka jawaban'));
-    ok(q(d) === 'Jawabannya: nasi goreng', 'quiz: jawaban rahasia dibuka');
-    const before = +$(d, 'score2').textContent;
-    click(d, T(d, 'Tebakan cocok'));
-    ok(+$(d, 'score2').textContent === before + 1, 'quiz: tebakan cocok -> poin untuk penebak');
-    ok($(d, 'turnTag').textContent.includes('Bima'), 'quiz: giliran pindah ke Bima');
-    ok(q(d).includes('Berikan perangkat ke Bima'), 'quiz: kartu berikutnya subjek Bima (bergantian)');
-    click(d, $(d, 'back'));
-  }
+    inp.dispatchEvent(new t.window.KeyboardEvent('keydown', { key: 'Enter', bubbles: true }));
+    ok(!$('gameBody').querySelector('input[type=password]'), 'quiz: tombol Enter mengunci jawaban');
+    ok(/Berikan perangkat ke Bima/.test(t.q()), 'quiz: serah ke Bima');
+    t.clickText('Saya Bima');
+    ok(t.q().includes('ucapkan tebakanmu'), 'quiz: Bima diminta menebak: ' + t.q());
+    t.clickText('Sudah menebak, buka jawaban');
+    ok(t.q() === 'Jawabannya: nasi goreng', 'quiz: jawaban rahasia dibuka: ' + t.q());
+    t.clickText('Tebakan cocok');
+    ok(+$('score2').textContent === 1, 'quiz: tebakan cocok -> poin untuk penebak');
+    ok($('turnTag').textContent.includes('Bima'), 'quiz: giliran pindah ke Bima');
+    ok(t.q().includes('Berikan perangkat ke Bima'), 'quiz: kartu berikutnya subjek Bima (bergantian)');
+  });
 
-  // --- 4. Who Is More Likely: hasil harus jelas (ada pertanyaan + nama)
-  {
-    const d = boot();
-    $(d, 'p1').value = 'Ayu'; $(d, 'p2').value = 'Bima';
-    click(d, $(d, 'start'));
-    click(d, doc(d).querySelector('[data-game="likely"]'));
-    click(d, T(d, 'Saya Ayu'));
-    click(d, T(d, 'Ayu'));
-    click(d, T(d, 'Saya Bima'));
-    ok(q(d).includes('Siapa yang lebih mungkin'), 'likely: pertanyaan tampil saat Bima memilih');
-    click(d, T(d, 'Ayu'));
-    ok(/^Kompak!.*Siapa yang lebih mungkin.*Ayu/.test(q(d)), 'likely: hasil sepakat menyebut pertanyaan + nama: ' + q(d));
-  }
+  // --- 4. Who Is More Likely: hasil jelas (pertanyaan + nama)
+  await run('likely', async () => {
+    const t = await track();
+    setProfile(t, 'Ayu', 'Bima');
+    t.document.querySelector('[data-game="likely"]').click();
+    t.clickText('Saya Ayu');
+    t.clickText('Ayu');
+    t.clickText('Saya Bima');
+    ok(t.q().includes('Siapa yang lebih mungkin'), 'likely: pertanyaan tampil saat Bima memilih: ' + t.q());
+    t.clickText('Ayu');
+    ok(/^Kompak!.*Siapa yang lebih mungkin.*Ayu/.test(t.q()), 'likely: hasil sepakat menyebut pertanyaan + nama: ' + t.q());
+  });
 
-  // --- 5. Memory Match: mismatch ganti giliran, 8 pasangan -> total +8, selesai
-  {
-    const d = boot(), w = d.window;
-    $(d, 'p1').value = 'Ayu'; $(d, 'p2').value = 'Bima';
-    click(d, $(d, 'start'));
-    click(d, doc(d).querySelector('[data-game="memory"]'));
-    ok($(d, 'gameBody').querySelectorAll('.mem').length === 16, 'memory: 16 kartu');
-    const deck = w.eval('deck.map(c=>c.v)');
-    const s1before = +$(d, 'score1').textContent, s2before = +$(d, 'score2').textContent;
-    const j = deck.findIndex((v, k) => k > 0 && v !== deck[0]);
-    $(d, 'gameBody').querySelectorAll('.mem')[0].click();
-    $(d, 'gameBody').querySelectorAll('.mem')[j].click();
-    await sleep(950);
-    ok($(d, 'turnTag').textContent.includes('Bima'), 'memory: mismatch -> giliran pindah ke Bima');
-    ok(+$(d, 'score1').textContent === s1before && +$(d, 'score2').textContent === s2before, 'memory: mismatch -> tanpa poin');
-    ok([...$(d, 'gameBody').querySelectorAll('.mem')].every(b => b.textContent === '♡'), 'memory: kartu mismatch tertutup lagi');
+  // --- 5. Memory Match: mismatch ganti giliran, 8 pasangan -> +8, selesai
+  await run('memory', async () => {
+    const t = await track(), { $ } = t;
+    setProfile(t, 'Ayu', 'Bima');
+    t.document.querySelector('[data-game="memory"]').click();
+    const mem = () => [...$('gameBody').querySelectorAll('.mem')];
+    ok(mem().length === 16, 'memory: 16 kartu');
+    const s = t.app().local.s;
+    const vals = s.mem.vals.slice();
+    const j = vals.findIndex((v, k) => k > 0 && v !== vals[0]);
+    mem()[0].click();
+    mem()[j].click();
+    ok(s.mem.lock === true, 'memory: kartu beda -> lock');
+    const lockedClick = mem().find((b, k) => k !== 0 && k !== j && vals[k] === vals[0]);
+    if (lockedClick) lockedClick.click();
+    ok(s.mem.st.filter(x => x === 2).length === 0, 'memory: klik saat lock diabaikan');
+    const s1b = +$('score1').textContent, s2b = +$('score2').textContent;
+    await t.sleep(950);
+    ok($('turnTag').textContent.includes('Bima'), 'memory: mismatch -> giliran pindah ke Bima');
+    ok(+$('score1').textContent === s1b && +$('score2').textContent === s2b, 'memory: mismatch -> tanpa poin');
+    ok(mem().every(b => b.textContent === '♡'), 'memory: kartu mismatch tertutup lagi');
     const seen = new Map(), pairs = [];
-    deck.forEach((v, k) => { if (seen.has(v)) pairs.push([seen.get(v), k]); else seen.set(v, k); });
-    for (const [a, b] of pairs) {
-      $(d, 'gameBody').querySelectorAll('.mem')[a].click();
-      $(d, 'gameBody').querySelectorAll('.mem')[b].click();
-    }
-    ok(+$(d, 'score1').textContent + +$(d, 'score2').textContent === s1before + s2before + 8, 'memory: 8 pasangan -> total poin +8');
-    ok($(d, 'progress').textContent === 'Selesai', 'memory: semua kartu cocok -> selesai');
-    ok(/menang|Seri/.test(q(d)), 'memory: hasil akhir tampil: ' + q(d));
-  }
+    vals.forEach((v, k) => { if (seen.has(v)) pairs.push([seen.get(v), k]); else seen.set(v, k); });
+    for (const [a, b] of pairs) { mem()[a].click(); mem()[b].click(); }
+    ok(+$('score1').textContent + +$('score2').textContent === s1b + s2b + 8, 'memory: 8 pasangan -> total poin +8');
+    ok($('progress').textContent === 'Selesai', 'memory: semua kartu cocok -> selesai');
+    ok(/menang|Seri/.test(t.q()), 'memory: hasil akhir tampil: ' + t.q());
+  });
 
   // --- 6. Tanggal jadian: hari ini = 0 hari (bahkan pukul 03:00 lokal)
-  {
-    const d = boot(), w = d.window;
+  await run('tanggal', async () => {
+    const t = await track(), w = t.window;
     const pad = n => String(n).padStart(2, '0');
     const real = new Date();
     const ymd = dt => `${dt.getFullYear()}-${pad(dt.getMonth() + 1)}-${pad(dt.getDate())}`;
@@ -161,51 +158,125 @@ const sleep = ms => new Promise(r => setTimeout(r, ms));
       constructor(...a) { a.length ? super(...a) : super(fake); }
       static now() { return fake; }
     };
-    $(d, 'anniv').value = ymd(real);
-    click(d, $(d, 'start'));
-    ok($(d, 'turnLabel').textContent.includes('0 hari bersama'), 'tanggal: jadian hari ini = 0 hari: ' + $(d, 'turnLabel').textContent);
-    $(d, 'anniv').value = ymd(new Date(fake - 864e5));
-    click(d, $(d, 'start'));
-    ok($(d, 'turnLabel').textContent.includes('1 hari bersama'), 'tanggal: kemarin = 1 hari: ' + $(d, 'turnLabel').textContent);
-  }
+    t.$('anniv').value = ymd(real);
+    t.$('start').click();
+    ok(t.$('turnLabel').textContent.includes('0 hari bersama'), 'tanggal: jadian hari ini = 0 hari: ' + t.$('turnLabel').textContent);
+    ok(t.$('turnLabel').textContent.includes('Level 1'), 'level: total 0 poin -> Level 1');
+    t.$('anniv').value = ymd(new Date(fake - 864e5));
+    t.$('start').click();
+    ok(t.$('turnLabel').textContent.includes('1 hari bersama'), 'tanggal: kemarin = 1 hari: ' + t.$('turnLabel').textContent);
+  });
 
-  // --- 7. Pilihan level tantangan tersimpan setelah reload
-  {
-    const d = boot(), w = d.window;
-    $(d, 'level').value = 'berani';
-    $(d, 'level').dispatchEvent(new w.Event('change', { bubbles: true }));
-    const saved = w.localStorage.getItem('duahati');
-    const d2 = boot(saved);
-    ok($(d2, 'level').value === 'berani', 'level: pilihan "berani" tetap setelah reload');
-  }
+  // --- 7. Tema & level: chip, tersimpan, dipakai untuk deck
+  await run('tema-level', async () => {
+    const t = await track();
+    ok(t.document.querySelectorAll('#themes [data-theme]').length === 9, 'tema: 9 chip tema');
+    ok(t.document.querySelectorAll('#games [data-game]').length === 9, 'game: 9 kartu game');
+    ok(!!t.document.querySelector('[data-game="story"]'), 'game: Cerita Berdua ada');
+    t.document.querySelector('#themes [data-theme="romantis"]').click();
+    t.document.querySelector('#levels [data-lvl="berani"]').click();
+    ok(t.$('themeDesc').textContent.includes('Romantis'), 'tema: deskripsi berubah: ' + t.$('themeDesc').textContent);
+    ok(t.document.querySelector('#themes [data-theme="romantis"]').classList.contains('on'), 'tema: chip terpilih aktif');
+    ok(t.document.querySelector('#levels [data-lvl="berani"]').classList.contains('on'), 'level: chip terpilih aktif');
+    const saved = t.window.localStorage.getItem('duahati');
+    ok(/"theme":"romantis"/.test(saved) && /"lvl":"berani"/.test(saved), 'tema & level tersimpan: ' + saved);
+    const t2 = await track({ storage: saved });
+    ok(t2.document.querySelector('#themes [data-theme="romantis"]').classList.contains('on'), 'tema: chip aktif setelah reload');
+    ok(t2.document.querySelector('#levels [data-lvl="berani"]').classList.contains('on'), 'level: chip berani aktif setelah reload');
+    t2.$('start').click();
+    t2.document.querySelector('[data-game="truth"]').click();
+    const s = t2.app().local.s;
+    ok(s.theme === 'romantis' && s.lvl === 'berani', 'tema & level dipakai sesi');
+    ok(s.deck.length === 5 && s.deck.every(c => t2.window.DUA_CONTENT.romantis.truth.b.includes(c)), 'deck truth dari pool romantis berani (5 kartu)');
+  });
 
-  // --- 8. Toast di atas overlay (pesan "Kode salah" tidak tertutup modal)
-  {
-    const d = boot();
-    const z = parseInt(d.window.getComputedStyle($(d, 'toast')).zIndex, 10) || 0;
+  // --- 8. Cerita Berdua: kartu topik, poin, kembali ke beranda
+  await run('story', async () => {
+    const t = await track(), { $ } = t;
+    t.$('start').click();
+    t.document.querySelector('[data-game="story"]').click();
+    ok(t.visible('play'), 'story: layar permainan terbuka');
+    const s = t.app().local.s;
+    ok(s.game === 'story' && s.phase === 'prompt' && t.q() === s.deck[0], 'story: topik cerita tampil apa adanya');
+    ok($('gameTitle').textContent.includes('Cerita Berdua'), 'story: judul game: ' + $('gameTitle').textContent);
+    t.clickText('Selesai');
+    ok($('score1').textContent === '1', 'story: Selesai -> poin untuk pencerita');
+    ok($('turnTag').textContent.includes('Pemain 2'), 'story: giliran pindah');
+    $('back').click();
+    ok(t.visible('home') && !t.visible('play'), 'back: kembali ke beranda');
+  });
+
+  // --- 9. Tab mode
+  await run('tab-mode', async () => {
+    const t = await track();
+    t.document.querySelector('[data-mode="online"]').click();
+    ok(t.visible('onlineSetup') && !t.visible('localSetup'), 'mode: tab online menampilkan panel online');
+    t.document.querySelector('[data-mode="local"]').click();
+    ok(t.visible('localSetup') && !t.visible('onlineSetup'), 'mode: tab satu perangkat kembali');
+  });
+
+  // --- 10. Toast di atas overlay
+  await run('toast-z', async () => {
+    const t = await track();
+    const z = parseInt(t.window.getComputedStyle(t.$('toast')).zIndex, 10) || 0;
     ok(z >= 5, 'toast: z-index (' + z + ') di atas overlay (5)');
-  }
+  });
 
-  // --- 9. Panel owner: konfirmasi reset tidak nyangkut setelah panel ditutup
-  {
-    const d = boot(), w = d.window;
-    w.eval('owner=true; gate()');
-    ok(visible(d, 'ownerPanel'), 'owner: panel bisa dibuka (uji internal)');
-    click(d, T(d, 'Reset hasil'));
-    ok(!!T(d, 'Yakin reset?'), 'owner: klik pertama minta konfirmasi');
-    click(d, T(d, 'Tutup'));
-    w.eval('gate()');
-    ok(!!T(d, 'Reset hasil') && !T(d, 'Yakin reset?'), 'owner: buka ulang panel -> tombol reset kembali normal');
-  }
+  // --- 11. Panel owner: konfirmasi reset, poin, kartu paksa, reset, PIN route
+  await run('owner', async () => {
+    const t = await track();
+    t.app().setOwner(true); t.app().gate();
+    ok(t.visible('ownerPanel'), 'owner: panel bisa dibuka');
+    ok(!!t.document.querySelector('#ownerModal [role]') || t.$('ownerModal').querySelector('.modal').getAttribute('role') === 'dialog', 'owner: modal punya role dialog');
+    t.clickText('Reset hasil');
+    ok(hasText(t, 'Yakin reset?'), 'owner: klik pertama minta konfirmasi');
+    t.clickText('Tutup');
+    t.app().gate();
+    ok(hasText(t, 'Reset hasil') && !hasText(t, 'Yakin reset?'), 'owner: buka ulang panel -> tombol reset normal');
 
-  // --- 10. Nama berisi HTML tidak dieksekusi
-  {
+    t.$('ownerPlayer').value = '0'; t.$('ownerPoints').value = '5';
+    t.clickText('Terapkan poin');
+    ok(t.app().local.s.scores[0] === 5 && t.$('score1').textContent === '5', 'owner: tambah poin ke pemain 1');
+    ok(/"scores":\[5,0\]/.test(t.window.localStorage.getItem('duahati')), 'owner: poin tersimpan');
+    t.$('force').value = 'Kartu paksa dari owner';
+    t.$('force').dispatchEvent(new t.window.Event('change', { bubbles: true }));
+    t.clickText('Tutup');
+    ok(t.app().local.s.forced === 'Kartu paksa dari owner', 'owner: kartu paksa tersimpan di sesi');
+    t.$('start').click();
+    t.document.querySelector('[data-game="story"]').click();
+    ok(t.q() === 'Kartu paksa dari owner', 'owner: kartu paksa tampil di kartu pertama: ' + t.q());
+    t.clickText('Selesai');
+    ok(t.q() !== 'Kartu paksa dari owner', 'owner: kartu paksa hanya sekali');
+    t.app().gate();
+    t.clickText('Reset hasil'); t.clickText('Yakin reset?');
+    ok(t.app().local.s.scores.join() === '0,0' && t.$('score1').textContent === '0' && t.visible('home'), 'owner: reset mengosongkan hasil & kembali ke beranda');
+    ok(/"scores":\[0,0\]/.test(t.window.localStorage.getItem('duahati')), 'owner: reset tersimpan');
+
+    const t2 = await track({ hash: '#kita-berdua' });
+    ok(t2.visible('ownerModal'), 'owner: link #kita-berdua membuka PIN');
+  });
+
+  // --- 12. Nama / jawaban berisi HTML tidak dieksekusi
+  await run('xss', async () => {
     const evil = '<img src=x onerror=alert(1)>';
-    const d = boot(JSON.stringify({ names: [evil, 'B'], scores: [0, 0], rounds: 0, hist: [evil], anniv: '' }));
-    click(d, doc(d).querySelector('[data-game="truth"]'));
-    ok(!doc(d).querySelector('#gameBody img') && !doc(d).querySelector('#hist img'), 'xss: nama/riwayat berisi HTML tetap teks biasa');
-  }
+    const t = await track({ storage: JSON.stringify({ names: [evil, 'B'], scores: [0, 0], rounds: 0, hist: [evil], anniv: '' }) });
+    t.document.querySelector('[data-game="truth"]').click();
+    ok(!t.document.querySelector('#gameBody img') && !t.document.querySelector('#hist img'), 'xss: nama/riwayat berisi HTML tetap teks biasa');
+    ok(!!t.document.querySelector('#hist') && t.$('hist').textContent.includes('<img'), 'xss: riwayat tampil sebagai teks');
+    const t2 = await track();
+    t2.$('start').click();
+    t2.document.querySelector('[data-game="quiz"]').click();
+    t2.clickText('Saya Pemain 1');
+    const ans = '<img src=x onerror=alert(1)>';
+    t2.$('gameBody').querySelector('input[type=password]').value = ans;
+    t2.clickText('Kunci jawaban');
+    t2.clickText('Saya Pemain 2');
+    t2.clickText('Sudah menebak, buka jawaban');
+    ok(!t2.$('gameBody').querySelector('img') && t2.q() === 'Jawabannya: ' + ans, 'xss: jawaban quiz tetap teks biasa: ' + t2.q());
+  });
 
   console.log(`\nHASIL: ${pass} lulus, ${fail} gagal`);
+  if (fail) { console.log('GAGAL:'); failures.slice(0, 30).forEach(f => console.log(' - ' + f)); }
+  await stopServer();
   process.exit(fail ? 1 : 0);
-})().catch(e => { console.error('ERROR TES:', e.message); process.exit(2); });
+})().catch(async e => { console.error('ERROR TES:', e && e.stack || e); await stopServer(); process.exit(2); });
