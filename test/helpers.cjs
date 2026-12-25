@@ -72,6 +72,13 @@ async function boot(opts = {}) {
   const dom = new JSDOM(html, {
     url, runScripts: 'dangerously', resources: 'usable', pretendToBeVisual: true,
     beforeParse(w) {
+      // jsdom tidak menyediakan SubtleCrypto: tanpa ini jalur hash PIN tidak
+      // pernah benar-benar diuji (semua percobaan jatuh ke cabang catch).
+      try {
+        if (!w.crypto.subtle) {
+          Object.defineProperty(w.crypto, 'subtle', { value: require('crypto').webcrypto.subtle, configurable: true });
+        }
+      } catch (e) { /* biarkan apa adanya */ }
       if (opts.storage != null) w.localStorage.setItem('duahati', typeof opts.storage === 'string' ? opts.storage : JSON.stringify(opts.storage));
       if (typeof opts.beforeParse === 'function') opts.beforeParse(w);
     },

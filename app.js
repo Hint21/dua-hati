@@ -814,6 +814,10 @@
 
   // ---------- owner (khusus mode satu perangkat) ----------
   let owner = false, clicks = 0, clickTimer = null;
+  // Bukan keamanan sungguhan (hash ada di sisi klien), tapi setidaknya
+  // percobaan tebak PIN dibatasi supaya tidak bisa di-brute-force iseng.
+  const PIN_MAX_FAIL = 5, PIN_LOCK_MS = 30000;
+  let pinFails = 0, pinLockUntil = 0;
 
   function gate() {
     if (owner) $('ownerPanel').classList.remove('hidden');
@@ -823,17 +827,37 @@
   function closeOwnerPanel() { $('reset').textContent = 'Reset hasil'; $('ownerPanel').classList.add('hidden'); }
 
   async function unlock() {
+    const now = Date.now();
+    if (now < pinLockUntil) {
+      toast('Tunggu ' + Math.ceil((pinLockUntil - now) / 1000) + ' detik lagi');
+      return;
+    }
     const val = $('pin').value;
+    if (!W.crypto || !W.crypto.subtle) { toast('Kunci butuh HTTPS/localhost (crypto.subtle tidak tersedia)'); return; }
     let hex = '';
     try {
       const buf = await W.crypto.subtle.digest('SHA-256', new W.TextEncoder().encode(val));
       hex = [...new Uint8Array(buf)].map(x => x.toString(16).padStart(2, '0')).join('');
-    } catch (e) { toast('Kode salah'); return; }
-    if (hex !== PIN_HASH) { toast('Kode salah'); return; }
+    } catch (e) { failPin(); return; }
+    if (hex !== PIN_HASH) { failPin(); return; }
+    pinFails = 0;
+    pinLockUntil = 0;
     owner = true;
     $('pin').value = '';
     closeOwnerModal();
     $('ownerPanel').classList.remove('hidden');
+  }
+
+  function failPin() {
+    pinFails++;
+    if (pinFails >= PIN_MAX_FAIL) {
+      pinFails = 0;
+      pinLockUntil = Date.now() + PIN_LOCK_MS;
+      $('pin').value = '';
+      toast('Kode salah ' + PIN_MAX_FAIL + ' kali. Tunggu ' + Math.round(PIN_LOCK_MS / 1000) + ' detik');
+      return;
+    }
+    toast('Kode salah');
   }
   $('unlock').addEventListener('click', unlock);
   $('pin').addEventListener('keydown', e => { if (e.key === 'Enter') unlock(); });

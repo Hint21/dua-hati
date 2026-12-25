@@ -45,4 +45,4 @@ node test\online.test.cjs
 
 - Tidak ada akun/login. Kode room adalah alamat peer di broker publik PeerJS Cloud; siapa pun yang tahu kode bisa mencoba bergabung selama room terbuka, dan room menolak pemain ketiga.
 - Mode online bergantung pada PeerJS Cloud sebagai broker sinyal dan WebRTC; NAT/jaringan yang sangat ketat bisa membuat koneksi gagal (akan muncul pesan + tombol coba lagi).
-- Panel owner (`5× klik logo` atau `#kita-berdua`) hanya "kunci main-main" untuk mode satu perangkat, bukan keamanan sungguhan.
+- Panel owner (`5× klik logo` atau `#kita-berdua`) hanya **"kunci main-main"** untuk mode satu perangkat, bukan keamanan sungguhan: PIN disimpan sebagai hash SHA-256 di `app.js`, jadi siapa pun yang membuka source atau devtools bisa membacanya. PIN tidak pernah ditulis polos di HTML/README, tidak pernah ditampilkan di layar, dan 5 percobaan salah berturut-turut mengunci panel selama 30 detik agar tidak di-brute-force iseng.
