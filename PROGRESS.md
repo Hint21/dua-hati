@@ -54,7 +54,7 @@ Branch: `feature/dua-hati-arcade-expansion` (dari `21a9a5c`, tag `checkpoint-202
 - Jangan hapus blok `<style>` kritis kecil di `index.html` baris 11–24: flow.test.cjs:371-373 meng-assert string `/prefers-reduced-motion/`, `/min-height:44px/`, `/\.iconbtn\{width:44px;height:44px/` ada di outerHTML dokumen.
 - `#games [data-game]` = 31 dan `data-game` ada di `<button class="gamecard-main">` (bukan di `article`).
 - `#themes [data-theme]` = 9.
-- `.logo` = role=button + tabindex=0, 5× tap/Enter ≤4000 ms → `#ownerModal`, PIN 290726 (hash, jangan ditulis plaintext).
+- `.logo` = role=button + tabindex=0, 5× tap/Enter ≤4000 ms → `#ownerModal`, PIN owner (hash saja, `PIN_HASH` di `app.js`; angka PIN tidak pernah ditulis di repo — tes memakainya lewat `test/owner-pin.cjs`).
 - Semua label tombol & teks `.question` persis seperti kontrak tes.
 - Tidak ada `<img>` di DOM (uji XSS).
 

@@ -10,7 +10,7 @@ const failures = [];
 const ok = (c, m) => { if (c) pass++; else { fail++; failures.push(m); console.log('FAIL', m); } };
 
 const PIN_HASH = '3935a4a7';
-const PIN_PLAIN = '290726';
+const { PIN: PIN_PLAIN } = require('./owner-pin.cjs');
 
 function makeSandbox() {
   const sb = {};

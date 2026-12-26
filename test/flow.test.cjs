@@ -1,6 +1,7 @@
 // Tes alur UI lokal Dua Hati (jsdom + server statis dari test/helpers.cjs).
 // Jalankan: NODE_PATH=<node_modules jsdom> node test/flow.test.cjs
 const { boot, stopServer } = require('./helpers.cjs');
+const { PIN } = require('./owner-pin.cjs');
 let pass = 0, fail = 0;
 const failures = [];
 const ok = (c, m) => { if (c) { pass++; } else { fail++; failures.push(m); console.log('FAIL', m); } };
@@ -259,24 +260,24 @@ const hasText = (t, s) => t.buttons().some(b => b.textContent.trim() === s);
     t2.$('unlock').click();
     await t2.sleep(40);
     ok(!t2.visible('ownerPanel') && /salah/i.test(t2.toast()), 'owner: PIN salah ditolak dengan pesan: ' + t2.toast());
-    t2.$('pin').value = '290726';
+    t2.$('pin').value = PIN;
     t2.$('unlock').click();
     await t2.sleep(80);
     ok(t2.visible('ownerPanel') && !t2.visible('ownerModal'), 'owner: PIN benar membuka panel');
     // PIN tidak boleh muncul sebagai teks di DOM/halaman
-    ok(!t2.document.body.textContent.includes('290726'), 'owner: PIN tidak pernah tampil di halaman');
+    ok(!t2.document.body.textContent.includes(PIN), 'owner: PIN tidak pernah tampil di halaman');
     // 5x salah -> dibatasi 30 detik, PIN benar pun ditolak selama lock
     const t3 = await track({ hash: '#kita-berdua' });
     for (let i = 0; i < 5; i++) { t3.$('pin').value = '0' + i; t3.$('unlock').click(); await t3.sleep(25); }
     ok(/Tunggu 30 detik/.test(t3.toast()) && !t3.visible('ownerPanel'), 'owner: 5x salah -> terkunci 30 detik: ' + t3.toast());
-    t3.$('pin').value = '290726';
+    t3.$('pin').value = PIN;
     t3.$('unlock').click();
     await t3.sleep(60);
     ok(!t3.visible('ownerPanel') && /Tunggu \d+ detik lagi/.test(t3.toast()), 'owner: selama lock PIN benar tetap ditolak: ' + t3.toast());
     // Browser tanpa crypto.subtle (mis. http:// non-localhost) diberi pesan jelas, bukan "Kode salah"
     const t4 = await track({ hash: '#kita-berdua' });
     Object.defineProperty(t4.window.crypto, 'subtle', { value: undefined, configurable: true });
-    t4.$('pin').value = '290726';
+    t4.$('pin').value = PIN;
     t4.$('unlock').click();
     await t4.sleep(50);
     ok(!t4.visible('ownerPanel') && /HTTPS/i.test(t4.toast()), 'owner: tanpa crypto.subtle -> pesan HTTPS, bukan PIN salah: ' + t4.toast());

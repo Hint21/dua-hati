@@ -1,0 +1,11 @@
+# GitHub Pages hanya perlu berkas situs. Berkas internal jangan ikut terbit
+# sebagai halaman web: sebelumnya test/flow.test.cjs bisa diunduh dari URL publik.
+exclude:
+  - test
+  - docs
+  - PROGRESS.md
+  - CHANGELOG.md
+  - ARCHITECTURE.md
+  - PLAYTEST.md
+  - node_modules
+  - .gitignore
