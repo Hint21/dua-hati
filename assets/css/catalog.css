@@ -447,3 +447,81 @@
 @media (prefers-reduced-motion: reduce) {
   .overlay, .modal, .sheet, .sheet-panel { animation: none; }
 }
+
+/* ==========================================================================
+   TAHAP 3 — detail permainan, instruksi, status koneksi
+   ========================================================================== */
+
+/* Tombol info di kartu katalog (kiri-atas, tidak menutupi tombol favorit) */
+.gamecard-info {
+  position: absolute;
+  top: var(--sp-2);
+  left: var(--sp-2);
+  width: var(--ctl-h-sm);
+  height: var(--ctl-h-sm);
+  display: grid;
+  place-items: center;
+  background: color-mix(in srgb, var(--c-surface) 90%, transparent);
+  border: 1px solid var(--c-border);
+  border-radius: 50%;
+  color: var(--c-text-muted);
+  font-size: var(--fs-xs);
+  font-weight: var(--fw-black);
+  line-height: 1;
+  box-shadow: var(--sh-1);
+  z-index: 2;
+  transition: transform var(--t-fast) var(--ease-pop), color var(--t-fast), border-color var(--t-fast);
+}
+.gamecard-info:hover { transform: scale(1.08); color: var(--c-primary); border-color: var(--c-primary); }
+.gamecard-info:focus-visible { outline: 3px solid var(--c-secondary); outline-offset: 2px; }
+.gamecard-info svg { width: 17px; height: 17px; display: block; }
+
+/* Sub-judul di dalam sheet */
+.subhead {
+  margin: 0;
+  font-family: var(--font-display);
+  font-size: var(--fs-md);
+  font-weight: var(--fw-bold);
+  color: var(--c-text);
+}
+
+/* Footer aksi di dalam sheet (meniru .modal-foot) */
+.sheet .modal-foot {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--sp-2);
+  margin-top: var(--sp-5);
+  padding-top: var(--sp-4);
+  border-top: 1px solid var(--c-border);
+}
+.sheet .modal-foot .btn { flex: 1 1 140px; }
+.sheet .modal-foot .btn.quiet { flex: 0 1 auto; }
+
+/* Banner koneksi (reconnect) — menempel di atas, tidak menutupi dialog */
+.connbanner {
+  position: fixed;
+  top: max(var(--sp-2), env(safe-area-inset-top));
+  left: 50%;
+  transform: translateX(-50%);
+  width: min(560px, calc(100vw - 2 * var(--sp-3)));
+  display: flex;
+  align-items: center;
+  gap: var(--sp-2);
+  padding: var(--sp-2) var(--sp-3);
+  background: var(--c-surface);
+  border: 1px solid var(--c-warning);
+  border-radius: var(--r-pill);
+  box-shadow: var(--sh-3);
+  font-size: var(--fs-xs);
+  color: var(--c-text);
+  z-index: var(--z-sticky);
+  animation: bannerIn var(--t-base) var(--ease-out);
+}
+.connbanner.offline { border-color: var(--c-danger); }
+@keyframes bannerIn { from { opacity: 0; transform: translateX(-50%) translateY(-8px); } to { opacity: 1; transform: translateX(-50%) translateY(0); } }
+.connbanner .spinner { width: 16px; height: 16px; border-width: 2px; }
+
+@media (prefers-reduced-motion: reduce) {
+  .connbanner { animation: none; }
+  .gamecard-info { transition: none; }
+}

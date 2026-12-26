@@ -597,3 +597,52 @@
 @media (prefers-reduced-motion: reduce) {
   .question, .piece, .disc, .mem, .uno-card { animation: none !important; transition: none !important; }
 }
+
+/* ==========================================================================
+   TAHAP 3 — HUD shell, layar hasil, serah perangkat, layar status
+   ========================================================================== */
+
+/* Papan skor berjalan di atas kartu soal */
+.shell-hud { margin: 0 0 var(--sp-2); }
+.shell-hud .players-strip { gap: var(--sp-2); }
+.shell-hud .player-pill { padding: 4px var(--sp-2) 4px 4px; }
+.shell-hud .player-pill .name { max-width: 9ch; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.shell-hud .player-pill .score { font-size: var(--fs-sm); }
+
+/* Meter progres di kaki shell */
+.gamefoot .progress-row { margin-top: var(--sp-2); }
+.gamefoot .progress-row .meter { flex: 1 1 auto; min-width: 80px; }
+.gamefoot .progress-row #progress { flex: 0 0 auto; font-variant-numeric: tabular-nums; }
+
+/* Layar hasil: aksi di bawah ringkasan */
+.result-actions {
+  display: grid;
+  gap: var(--sp-2);
+  width: 100%;
+  max-width: 360px;
+}
+.result-actions .btn { width: 100%; }
+.result .share { width: 100%; max-width: 360px; display: grid; }
+.result .result-note { margin: 0; font-size: var(--fs-sm); color: var(--c-text-muted); max-width: 40ch; }
+
+/* Serah perangkat: tetap memakai .question sebagai judul, art di atasnya */
+.handoff { padding: var(--sp-4) var(--sp-2) var(--sp-2); gap: var(--sp-3); }
+.handoff .handoff-art { width: 92px; height: 92px; }
+.handoff .choices { width: 100%; max-width: 320px; }
+
+/* Layar status memenuhi area permainan (memuat / galat) */
+.state-box {
+  display: grid;
+  justify-items: center;
+  gap: var(--sp-3);
+  text-align: center;
+  padding: var(--sp-6) var(--sp-4);
+}
+.state-box h3 { margin: 0; font-family: var(--font-display); font-size: var(--fs-lg); }
+.state-box p { margin: 0; color: var(--c-text-muted); font-size: var(--fs-sm); max-width: 34ch; }
+.state-box .state-art { width: 96px; height: 96px; opacity: .9; }
+.state-box .btn-row { justify-content: center; }
+
+@media (prefers-reduced-motion: reduce) {
+  .state-box .spinner { animation: none; }
+}

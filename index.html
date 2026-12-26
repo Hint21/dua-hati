@@ -102,6 +102,9 @@ button{font:inherit}
         <button class="btn quiet small" id="leaveRoom" type="button">Keluar</button>
       </div>
       <div class="note" id="roomStatus" role="status" aria-live="polite"></div>
+      <div class="loading-row hidden" id="roomState" aria-hidden="true">
+        <span class="spinner"></span><span id="roomStateText">Menyiapkan room…</span>
+      </div>
     </div>
   </section>
 
@@ -194,9 +197,14 @@ button{font:inherit}
     <span class="chip combo hidden" id="comboTag">🔥 Kombo</span>
     <span class="chip timer hidden" id="timerTag">⏱️ 0:30</span>
   </div>
+  <div class="shell-hud">
+    <div class="players-strip" id="shellPlayers" aria-label="Papan skor berjalan"></div>
+  </div>
   <h2 id="gameTitle">Game</h2>
   <p class="muted" id="gameDesc"></p>
-  <div id="gameBody"></div>
+  <div class="gameplay">
+    <div id="gameBody"></div>
+  </div>
   <div class="reacts" id="reacts" role="group" aria-label="Kirim reaksi">
     <button class="react" type="button" data-react="❤️" aria-label="Reaksi cinta">❤️</button>
     <button class="react" type="button" data-react="😂" aria-label="Reaksi ketawa">😂</button>
@@ -205,7 +213,12 @@ button{font:inherit}
     <button class="react" type="button" data-react="🔥" aria-label="Reaksi panas">🔥</button>
     <button class="react" type="button" data-react="🎉" aria-label="Reaksi sorak">🎉</button>
   </div>
-  <div class="gamefoot"><span class="muted" id="progress"></span></div>
+  <div class="gamefoot">
+    <div class="progress-row">
+      <span class="meter" aria-hidden="true"><i id="progFill"></i></span>
+      <span id="progress"></span>
+    </div>
+  </div>
 </section>
 
 <footer class="footer">
@@ -213,13 +226,46 @@ button{font:inherit}
   <p class="muted">⌨️ Shortcut: 1–9 pilih opsi · Enter lanjut</p>
 </footer>
 
+<div class="connbanner hidden" id="connBanner" role="status" aria-live="polite">
+  <span class="spinner" aria-hidden="true"></span>
+  <span class="grow" id="connBannerText">Menyambungkan ulang…</span>
+  <button class="btn quiet small" id="connBannerRetry" type="button">Coba lagi</button>
+</div>
+
 <div class="toast" id="toast" role="status" aria-live="polite"></div>
 
 <div class="overlay hidden" id="ownerModal"><div class="modal" role="dialog" aria-modal="true" aria-label="Area rahasia"><div class="chip">OWNER ACCESS</div><h2>Area rahasia 🤫</h2><p class="muted">Masukkan PIN pemilik untuk membuka kontrol rahasia.</p><input id="pin" type="password" inputmode="numeric" autocomplete="off" aria-label="PIN pemilik" placeholder="Kode"><button class="btn primary" type="button" id="unlock">Buka akses</button><button class="btn quiet small" type="button" id="closeOwner">Tutup</button></div></div>
 <div class="overlay hidden" id="ownerPanel"><div class="modal" role="dialog" aria-modal="true" aria-label="Kontrol rahasia"><div class="chip">OWNER MODE ACTIVE</div><h2>Kontrol rahasia</h2><p class="muted">Kontrol ini hanya memengaruhi skor pada perangkat ini.</p><div class="field"><label for="ownerPlayer">Tambahkan poin ke pemain</label><select id="ownerPlayer"><option value="0">Pemain 1</option><option value="1">Pemain 2</option></select></div><div class="field"><label for="ownerPoints">Jumlah poin</label><input id="ownerPoints" type="number" value="5"></div><button class="btn primary" type="button" id="addPoints">Terapkan poin</button><div class="field"><label for="force">Kartu eksklusif berikutnya</label><input id="force" maxlength="160" autocomplete="off"></div><button class="btn secondary" type="button" id="reset">Reset hasil</button><button class="btn quiet small" type="button" id="closePanel">Tutup</button></div></div>
 <div class="overlay hidden" id="connModal"><div class="modal" role="dialog" aria-modal="true" aria-label="Status koneksi"><div class="chip">KONEKSI ONLINE</div><h2 id="connTitle">Koneksi terputus</h2><p class="muted" id="connMsg"></p><button class="btn primary" type="button" id="retryConn">Coba Sambung Ulang</button><button class="btn quiet small" type="button" id="leaveConn">Keluar</button></div></div>
 
+<div class="sheet hidden" id="gameDetail" role="dialog" aria-modal="true" aria-labelledby="gdTitle">
+  <div class="sheet-panel">
+    <div class="sheet-head">
+      <span class="art" id="gdArt" aria-hidden="true"></span>
+      <div class="grow">
+        <span class="chip" id="gdCat">Kategori</span>
+        <h2 id="gdTitle">Permainan</h2>
+        <p class="muted small" id="gdDesc"></p>
+      </div>
+      <button class="sheet-close" id="gdClose" type="button" aria-label="Tutup detail permainan">✕</button>
+    </div>
+    <div class="sheet-body">
+      <div class="spec-grid" id="gdSpecs"></div>
+      <div class="grid">
+        <h3 class="subhead">Cara main</h3>
+        <ol class="steps" id="gdSteps"></ol>
+      </div>
+      <p class="note" id="gdTip"></p>
+    </div>
+    <div class="modal-foot">
+      <button class="btn primary" id="gdPlay" type="button">Main sekarang ♡</button>
+      <button class="btn quiet" id="gdFav" type="button" aria-pressed="false">♡ Favorit</button>
+    </div>
+  </div>
+</div>
+
 <script src="assets/art.js"></script>
+<script src="assets/steps.js"></script>
 <script src="assets/catalog-meta.js"></script>
 <script src="content/themes.js"></script>
 <script src="content/manis.js"></script>

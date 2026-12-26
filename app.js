@@ -339,7 +339,7 @@
   }
 
   // ---------- katalog: filter, pencarian, favorit, kartu ----------
-  const ART = W.DuaArt || { icon() { return ''; }, gameArt() { return ''; }, heroArt() { return ''; }, emptyArt() { return ''; } };
+  const ART = W.DuaArt || { icon() { return ''; }, gameArt() { return ''; }, heroArt() { return ''; }, emptyArt() { return ''; }, resultArt() { return ''; }, handoffArt() { return ''; } };
   const CATALOG = W.DUA_CATALOG || null;
   const CATS = (CATALOG && CATALOG.CATS) || [];
   const DURS = (CATALOG && CATALOG.DURS) || [];
@@ -485,6 +485,14 @@
       fav.innerHTML = '<svg viewBox="0 0 24 24" aria-hidden="true" focusable="false" fill="' + (isFav(key) ? 'currentColor' : 'none') + '" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 20s-7-4.4-7-9a4 4 0 017-2.6A4 4 0 0119 11c0 4.6-7 9-7 9z"/></svg>';
       card.appendChild(fav);
 
+      const info = D.createElement('button');
+      info.type = 'button';
+      info.className = 'gamecard-info';
+      info.dataset.info = key;
+      info.setAttribute('aria-label', 'Detail dan cara main: ' + (g.title || key));
+      info.innerHTML = '<svg viewBox="0 0 24 24" aria-hidden="true" focusable="false" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><circle cx="12" cy="12" r="9"/><path d="M12 11.2v5"/><path d="M12 7.7v.5"/></svg>';
+      card.appendChild(info);
+
       gamesEl.appendChild(card);
     });
     const empty = $('emptyState');
@@ -497,6 +505,78 @@
     const q = $('searchQ');
     if (q) q.value = '';
     paintGames();
+  }
+
+  // ---------- detail permainan (sheet instruksi) ----------
+  let detailId = null;
+
+  function stepsFor(id) {
+    const SD = W.DUA_STEPS;
+    if (SD && typeof SD.get === 'function') { try { return SD.get(id) || {}; } catch (e) { /* jatuh ke bawaan */ } }
+    return { steps: [], menang: '', tips: '' };
+  }
+
+  function specRow(label, value) {
+    const box = D.createElement('div'); box.className = 'spec';
+    const k = D.createElement('span'); k.className = 'k'; k.textContent = label;
+    const v = D.createElement('span'); v.className = 'v'; v.textContent = value;
+    box.appendChild(k); box.appendChild(v);
+    return box;
+  }
+
+  function paintDetail(id) {
+    const g = GAMES[id] || {};
+    const m = catMeta(id);
+    const info = stepsFor(id);
+    $('gdCat').textContent = catName(m.cat) + ' · ' + durName(m.dur);
+    $('gdTitle').textContent = g.title || id;
+    $('gdDesc').textContent = g.desc || '';
+    try { $('gdArt').innerHTML = ART.gameArt({ id, category: m.cat, title: g.title || id }); } catch (e) { $('gdArt').textContent = ''; }
+    const specs = $('gdSpecs');
+    specs.textContent = '';
+    specs.appendChild(specRow('Kategori', catName(m.cat)));
+    specs.appendChild(specRow('Durasi', durName(m.dur) + (m.dur === 'kilat' ? ' · < 10 mnt' : m.dur === 'singkat' ? ' · 10–20 mnt' : ' · > 20 mnt')));
+    specs.appendChild(specRow('Mode', m.mode === 'satu' ? '1 perangkat' : m.mode === 'online' ? '2 HP online' : '1 perangkat / online'));
+    specs.appendChild(specRow('Pemain', (m.players || 2) + ' orang'));
+    const ol = $('gdSteps');
+    ol.textContent = '';
+    (info.steps || []).forEach(s => { const li = D.createElement('li'); li.textContent = s; ol.appendChild(li); });
+    const parts = [];
+    if (info.menang) parts.push('Menang: ' + info.menang);
+    if (info.tips) parts.push('Tips: ' + info.tips);
+    const tip = $('gdTip');
+    tip.textContent = parts.join(' ');
+    tip.classList.toggle('hidden', !parts.length);
+    const fav = $('gdFav');
+    const on = isFav(id);
+    fav.setAttribute('aria-pressed', String(on));
+    fav.textContent = on ? '♥ Favorit' : '♡ Favorit';
+  }
+
+  function openDetail(id, from) {
+    if (!GAMES[id]) return;
+    detailId = id;
+    paintDetail(id);
+    rememberFocus(from);
+    $('gameDetail').classList.remove('hidden');
+    try { $('gdClose').focus(); } catch (e) {}
+  }
+
+  function closeDetail() {
+    const el = $('gameDetail');
+    if (!el || el.classList.contains('hidden')) return;
+    el.classList.add('hidden');
+    detailId = null;
+    restoreFocus();
+  }
+
+  function playFromDetail() {
+    const id = detailId;
+    closeDetail();
+    if (!id) return;
+    if (mode === 'online') { if (online && online.role === 'host') hostCtx().act('start', id); return; }
+    const r = failFx(local.act(0, 'start', id));
+    if (!r || !r.ok) toast('Game belum bisa dimulai');
   }
 
   // ---------- render beranda ----------
@@ -563,12 +643,49 @@
   }
 
   // ---------- render permainan ----------
+  function paintProgress(text) {
+    const fill = $('progFill');
+    if (!fill) return;
+    let pct = 0;
+    const m = /Kartu (\d+) dari (\d+)/.exec(text || '');
+    if (m) {
+      const i = parseInt(m[1], 10) || 0, n = Math.max(1, parseInt(m[2], 10) || 1);
+      pct = Math.max(0, Math.min(100, Math.round((i / n) * 100)));
+    } else if (/^Selesai$/.test(text || '')) pct = 100;
+    else if (/^Skor /.test(text || '') || /^Ronde /.test(text || '')) pct = 50;
+    fill.style.width = pct + '%';
+  }
+
+  function paintShellPlayers(v) {
+    const box = $('shellPlayers');
+    if (!box) return;
+    const names = (v && v.names) || S.names;
+    const scores = (v && v.scores) || S.scores;
+    const turnName = String((v && v.turnTag) || '').replace(/^Giliran:\s*/, '');
+    box.textContent = '';
+    [0, 1].forEach(p => {
+      const name = names[p] || ('Pemain ' + (p + 1));
+      const pill = D.createElement('span');
+      pill.className = 'player-pill' + (p === 1 ? ' p2' : '') + (turnName && turnName === name ? ' turn' : '');
+      const av = D.createElement('span');
+      av.className = 'avatar'; av.textContent = String(name).slice(0, 1).toUpperCase();
+      const nm = D.createElement('span');
+      nm.className = 'name'; nm.textContent = name;
+      const sc = D.createElement('span');
+      sc.className = 'score'; sc.textContent = String(scores[p] == null ? 0 : scores[p]);
+      pill.appendChild(av); pill.appendChild(nm); pill.appendChild(sc);
+      box.appendChild(pill);
+    });
+  }
+
   function renderChrome(v) {
     $('gameTag').textContent = (v.emoji ? v.emoji + ' ' : '') + (v.gameTitle || 'GAME');
     $('gameTitle').textContent = v.gameTitle || 'Permainan';
     $('gameDesc').textContent = v.desc || '';
     $('turnTag').textContent = v.turnTag || '';
     $('progress').textContent = v.progress || '';
+    paintProgress(v.progress || '');
+    try { paintShellPlayers(v); } catch (e) { /* HUD opsional */ }
     try { paintCombo(); } catch (e) {}
   }
 
@@ -638,6 +755,7 @@
 
     // choices / text
     addQ(v.prompt);
+    if (v.phase === 'end') { addResult(v, ctx, body); return; }
     if (v.choices && v.choices.length) {
       const wrap = D.createElement('div'); wrap.className = 'choices';
       v.choices.forEach(c => {
@@ -648,13 +766,69 @@
       body.appendChild(wrap);
     }
     if (v.wait) addNote(v.wait);
-    if (v.phase === 'end') {
-      const sw = D.createElement('div'); sw.className = 'share'; sw.id = 'shareWrap';
-      const sb = D.createElement('button'); sb.type = 'button'; sb.className = 'btn secondary'; sb.id = 'shareResult';
-      sb.textContent = '📤 Bagikan hasil';
-      sb.addEventListener('click', () => shareResult(v));
-      sw.appendChild(sb); body.appendChild(sw);
+  }
+
+  // Layar hasil: pemenang, skor akhir, ringkasan, aksi, bagikan.
+  function addResult(v, ctx, body) {
+    const draw = /seri/i.test(v.result || '');
+    const card = D.createElement('div');
+    card.className = 'result';
+
+    const art = D.createElement('div');
+    art.className = 'result-art';
+    try { art.innerHTML = ART.resultArt(draw ? 'draw' : 'win'); } catch (e) { /* tanpa ilustrasi */ }
+    if (art.firstChild) card.appendChild(art);
+
+    const verdict = D.createElement('p');
+    verdict.className = 'verdict' + (draw ? ' draw' : ' win');
+    verdict.textContent = v.result || 'Selesai!';
+    card.appendChild(verdict);
+
+    const names = v.names || S.names;
+    const scores = v.scores || S.scores;
+    const score = D.createElement('div');
+    score.className = 'final-score';
+    const a = D.createElement('span'); a.textContent = String(scores[0] == null ? 0 : scores[0]);
+    const vs = D.createElement('span'); vs.className = 'vs'; vs.textContent = 'vs';
+    const b = D.createElement('span'); b.textContent = String(scores[1] == null ? 0 : scores[1]);
+    score.appendChild(a); score.appendChild(vs); score.appendChild(b);
+    card.appendChild(score);
+
+    const sum = D.createElement('div');
+    sum.className = 'result-summary';
+    [
+      ['Permainan', v.gameTitle || '—'],
+      ['Ronde dimainkan', String(v.rounds == null ? S.rounds : v.rounds)],
+      ['Poin kalian', (names[0] || 'Pemain 1') + ' ' + (scores[0] == null ? 0 : scores[0]) + ' – ' + (scores[1] == null ? 0 : scores[1]) + ' ' + (names[1] || 'Pemain 2')]
+    ].forEach(pair => {
+      const row = D.createElement('div'); row.className = 'line';
+      const k = D.createElement('span'); k.className = 'k'; k.textContent = pair[0];
+      const val = D.createElement('span'); val.className = 'v'; val.textContent = pair[1];
+      row.appendChild(k); row.appendChild(val); sum.appendChild(row);
+    });
+    card.appendChild(sum);
+
+    const acts = D.createElement('div');
+    acts.className = 'result-actions';
+    if (v.choices && v.choices.length) {
+      const wrap = D.createElement('div'); wrap.className = 'choices';
+      v.choices.forEach(c => {
+        const btn = D.createElement('button');
+        btn.type = 'button'; btn.className = 'choice'; btn.textContent = c.label;
+        btn.addEventListener('click', () => ctx.act(c.action, c.value));
+        wrap.appendChild(btn);
+      });
+      acts.appendChild(wrap);
     }
+    const sw = D.createElement('div'); sw.className = 'share'; sw.id = 'shareWrap';
+    const sb = D.createElement('button');
+    sb.type = 'button'; sb.className = 'btn secondary'; sb.id = 'shareResult';
+    sb.textContent = '📤 Bagikan hasil';
+    sb.addEventListener('click', () => shareResult(v));
+    sw.appendChild(sb); acts.appendChild(sw);
+    card.appendChild(acts);
+
+    body.appendChild(card);
   }
 
   function renderHandoff(p) {
@@ -663,13 +837,23 @@
     const body = $('gameBody');
     body.textContent = '';
     const name = local.s.names[p];
+    const box = D.createElement('div');
+    box.className = 'handoff';
+    const art = D.createElement('div');
+    art.className = 'handoff-art';
+    try { art.innerHTML = ART.handoffArt(); } catch (e) { /* tanpa ilustrasi */ }
+    if (art.firstChild) box.appendChild(art);
     const q = D.createElement('div'); q.className = 'question'; q.textContent = 'Berikan perangkat ke ' + name; q.setAttribute('aria-live', 'polite');
-    body.appendChild(q);
+    box.appendChild(q);
+    const hint = D.createElement('p');
+    hint.textContent = 'Jawabanmu tidak terlihat oleh yang menebak. Serahkan, lalu tekan tombol di bawah.';
+    box.appendChild(hint);
     const wrap = D.createElement('div'); wrap.className = 'choices';
     const b = D.createElement('button'); b.type = 'button'; b.className = 'choice'; b.textContent = 'Saya ' + name;
     b.addEventListener('click', () => { handoff = p; renderLocal(); });
     wrap.appendChild(b);
-    body.appendChild(wrap);
+    box.appendChild(wrap);
+    body.appendChild(box);
   }
 
   function localTarget() {
@@ -741,6 +925,8 @@
       $('localSetup').classList.add('hidden');
       $('roomPanel').classList.add('hidden');
       $('connModal').classList.add('hidden');
+      $('roomState').classList.add('hidden');
+      $('connBanner').classList.add('hidden');
       $('back').classList.remove('hidden');
       setPickersVisible(true);
       $('home').classList.remove('hidden');
@@ -752,6 +938,15 @@
     $('roomPanel').classList.remove('hidden');
     $('roomCode').textContent = o.code;
     $('roomStatus').textContent = onlineStatusText(o);
+
+    const st = o.status || {};
+    const busy = st.state === 'connecting' || st.state === 'reconnecting';
+    const rs = $('roomState');
+    if (rs) rs.classList.toggle('hidden', !busy);
+    if (busy && $('roomStateText')) {
+      $('roomStateText').textContent = st.state === 'reconnecting' ? 'Menyambungkan ulang ke room…' : 'Menyiapkan room…';
+    }
+    paintConnBanner(o);
 
     if (o.role === 'host') {
       renderHome(o.engine.s);
@@ -778,6 +973,7 @@
   function renderAll() {
     if (mode === 'online') { renderOnline(); return; }
     $('connModal').classList.add('hidden');
+    $('connBanner').classList.add('hidden');
     $('back').classList.remove('hidden');
     renderHome();
     if (local.s.phase === 'menu') {
@@ -819,11 +1015,30 @@
     }
   }
 
-  function showConn(msg, canRetry) {
+  function showConn(title, msg, canRetry) {
     rememberFocus();
+    $('connTitle').textContent = title || 'Koneksi terputus';
     $('connMsg').textContent = msg;
     $('retryConn').classList.toggle('hidden', !canRetry);
+    $('leaveConn').classList.remove('hidden');
     $('connModal').classList.remove('hidden');
+  }
+
+  // Banner ringan di atas layar: status menyambung / gangguan, tanpa modal.
+  function paintConnBanner(o) {
+    const el = $('connBanner');
+    if (!el) return;
+    const st = (o && o.status) || {};
+    const bad = st.state === 'error';
+    const busy = st.state === 'connecting' || st.state === 'reconnecting';
+    const show = !!o && (bad || busy);
+    el.classList.toggle('hidden', !show);
+    if (!show) return;
+    el.classList.toggle('offline', bad);
+    $('connBannerText').textContent = bad
+      ? (st.error || 'Koneksi bermasalah. Periksa jaringan lalu coba lagi.')
+      : (st.state === 'reconnecting' ? 'Koneksi terputus, menyambung ulang…' : 'Menyiapkan room…');
+    $('connBannerRetry').classList.toggle('hidden', !bad);
   }
 
   function destroyOnlineSilently() {
@@ -903,13 +1118,17 @@
             : reason === 'bye' ? 'Host keluar dari room.'
             : reason === 'network' ? 'Koneksi terputus. Periksa jaringan lalu coba lagi.'
             : 'Koneksi terputus.';
-          showConn(msg, reason !== 'full');
+          const title = reason === 'full' ? 'Room penuh'
+            : reason === 'not-found' ? 'Room tidak ditemukan'
+            : (reason === 'host-left' || reason === 'bye') ? 'Host keluar'
+            : 'Koneksi terputus';
+          showConn(title, msg, reason !== 'full');
           renderAll();
         },
       });
     } catch (e) {
       o.status = { state: 'error', error: 'Koneksi online bermasalah.' };
-      showConn('Koneksi online bermasalah. Coba lagi.', true);
+      showConn('Koneksi terputus', 'Koneksi online bermasalah. Coba lagi.', true);
       renderAll();
     }
   }
@@ -967,6 +1186,8 @@
   if (resetFilterBtn) resetFilterBtn.addEventListener('click', resetFilters);
 
   $('games').addEventListener('click', e => {
+    const infoBtn = e.target.closest && e.target.closest('[data-info]');
+    if (infoBtn) { openDetail(infoBtn.dataset.info, infoBtn); return; }
     const favBtn = e.target.closest && e.target.closest('[data-fav]');
     if (favBtn) { toggleFav(favBtn.dataset.fav); return; }
     const b = e.target.closest && e.target.closest('[data-game]');
@@ -974,6 +1195,21 @@
     if (mode === 'online') { if (online && online.role === 'host') hostCtx().act('start', b.dataset.game); return; }
     const r = failFx(local.act(0, 'start', b.dataset.game));
     if (!r.ok) toast('Game belum bisa dimulai');
+  });
+
+  // ---------- sheet detail permainan ----------
+  $('gdClose').addEventListener('click', closeDetail);
+  $('gdPlay').addEventListener('click', playFromDetail);
+  $('gdFav').addEventListener('click', () => {
+    if (!detailId) return;
+    toggleFav(detailId);
+    paintDetail(detailId);
+  });
+  $('gameDetail').addEventListener('click', e => { if (e.target === $('gameDetail')) closeDetail(); });
+  $('connBannerRetry').addEventListener('click', () => {
+    if (online && online.role === 'guest') beginJoin(online.code, pendingJoin ? pendingJoin.name : $('oname').value);
+    else if (pendingJoin) beginJoin(pendingJoin.code, pendingJoin.name);
+    else toast('Belum ada room untuk disambung ulang');
   });
   $('back').addEventListener('click', () => {
     if (mode === 'online') {
@@ -1019,16 +1255,16 @@
   // ---------- dialog: ingat fokus, trap Tab, kembalikan fokus ----------
   let dialogReturnFocus = null;
   function activeDialog() {
-    const ids = ['connModal', 'ownerModal', 'ownerPanel'];
+    const ids = ['gameDetail', 'connModal', 'ownerModal', 'ownerPanel'];
     for (let i = 0; i < ids.length; i++) {
       const el = $(ids[i]);
       if (el && !el.classList.contains('hidden')) return el;
     }
     return null;
   }
-  function rememberFocus() {
+  function rememberFocus(from) {
     if (dialogReturnFocus) return;
-    const a = D.activeElement;
+    const a = from || D.activeElement;
     if (a && a !== D.body && D.contains(a)) dialogReturnFocus = a;
   }
   function restoreFocus() {
@@ -1203,6 +1439,7 @@
         return;
       }
       if (e.key === 'Escape') {
+        if (dlg.id === 'gameDetail') { closeDetail(); return; }
         if (dlg.id === 'ownerModal') { closeOwnerModal(); return; }
         if (dlg.id === 'ownerPanel') { closeOwnerPanel(); return; }
       }
@@ -1247,9 +1484,11 @@
 
   W.DUA_APP = {
     local, gate, toast, renderView, renderAll, setMode,
+    openDetail, closeDetail,
     setOwner(v) { owner = !!v; },
     get mode() { return mode; },
     get owner() { return owner; },
     get online() { return online; },
+    get detail() { return detailId; },
   };
 })(window, document);
