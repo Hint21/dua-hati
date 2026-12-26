@@ -11,6 +11,7 @@ Branch: `feature/dua-hati-arcade-expansion` (dari `21a9a5c`, tag `checkpoint-202
 | 4 | `2459304` | assets/games/registry.js (`W.DUA_REGISTRY`), 9 adapter `assets/games/<id>.js` dengan `how`, `steps.js` jadi cadangan kategori, `makeUi` + dispatch registry di `app.js`, test/registry.test.cjs |
 | 6 | `e650198` | 5 game puzzle & kerja sama (escape, codewords, codebreaker, maze, slidepuzzle), kind `move`+`slide`, data di content/arcade.js, test/games.puzzle.test.cjs |
 | 5 | `41e0fb3` | fase `plugin` di engine.js (`W.DUA_PLUGINS`), assets/games/{plugins,util} + 10 aturan kreatif (talk, ranking, taboo, q20, speed, wordchain, wordbattle, emoji, draw, photo), content/arcade.js, 10 entri DUA_GAMES, test/games.creative.test.cjs |
+| 8 | `aa66554` | Badminton Duel (fisika 1/60, set 11 poin, best-of-three, loop gambar hanya host) + `assets/net-snap.js` (`DuaSnap` 15 Hz, interp, buffer) + `online.js` snapshot realtime + test/games.arcade.test.cjs |
 | 7 | `00bfdd4` | 6 game papan & kartu (four, ladder, ludo, uno, chess, monopoly), kind `board`, data di content/arcade.js, sewa monopoli masuk ke pemilik, test/games.board.test.cjs |
 
 ## Baseline tes (jangan turun)
@@ -23,10 +24,11 @@ Branch: `feature/dua-hati-arcade-expansion` (dari `21a9a5c`, tag `checkpoint-202
 | online.test.cjs | 75 lulus, 0 gagal (idem) |
 | pin.test.cjs | 23 lulus, 0 gagal (idem) |
 | detail.test.cjs | 46 lulus, 0 gagal (idem) — baru di Tahap 3 |
-| registry.test.cjs | 356 lulus, 0 gagal (idem) — Tahap 7, 30 adapter + kind board/move/slide |
+| registry.test.cjs | 367 lulus, 0 gagal (idem) — Tahap 8, 31 adapter + kind board/move/slide/arcade |
 | games.creative.test.cjs | 269 lulus, 0 gagal (idem) — baru di Tahap 5 |
 | games.puzzle.test.cjs | 255 lulus, 0 gagal (idem) — baru di Tahap 6 |
 | games.board.test.cjs | 226 lulus, 0 gagal (idem) — baru di Tahap 7 |
+| games.arcade.test.cjs | 128 lulus, 0 gagal (idem) — baru di Tahap 8 |
 
 ## Peta file
 - `assets/css/tokens.css` — palet (#E85D86 primary, #19141F dark), spacing, radius, shadow, tipografi, `html.dark`
@@ -34,17 +36,17 @@ Branch: `feature/dua-hati-arcade-expansion` (dari `21a9a5c`, tag `checkpoint-202
 - `assets/css/catalog.css` — `.filterbar`, `.search-wrap/.search-clear/.has-value`, `.gamecard` + `.gamecard-main/.art/.body/.name/.desc/.meta/.tag(.online/.local/.hot)`, `.fav-btn`, `.empty`, stats/badge/history, `.overlay/.modal/.sheet`, `.toast`, footer
 - `assets/css/games.css` — `.gameshell`, `.panel.gameshell`, `.gameshell-top`, `.gameplay`, `.question`, `.choice`, memgrid, board/cell/piece, four-grid, UNO, chess, canvas wrap, draw toolbar, touch-pad, handoff, result, talk-card, meter, spinner, `.reacts/.react`
 - `assets/art.js` — `ART.heroArt()`, `ART.emptyArt(kind)`, `ART.gameArt({id,category,title})`, `ART.brandMark()` (semua SVG inline, tanpa aset eksternal)
-- `assets/catalog-meta.js` — `window.DUA_CATALOG` = metadata 30 game (cat, dur, mode, hot)
-- `assets/games/plugins.js` — `W.DUA_PLUGINS` { register, get, has, list, size }: 21 aturan game fase `plugin` (init/handle/view/target/auto)
+- `assets/catalog-meta.js` — `window.DUA_CATALOG` = metadata 31 game (cat, dur, mode, hot)
+- `assets/games/plugins.js` — `W.DUA_PLUGINS` { register, get, has, list, size }: 22 aturan game fase `plugin` (init/handle/view/target/auto + tanda `realtime`)
 - `assets/games/registry.js` — `W.DUA_REGISTRY` { register, get, has, list, size, howTo, render }: satu pintu pendaftaran game; `render(ui, view, ctx)` memilih papan kartu / input rahasia / render kustom adapter / renderer umum
-- `assets/games/<id>.js` — 30 adapter (`truth, rather, quiz, this, likely, memory, story, mission, spicy, talk, ranking, taboo, q20, speed, wordchain, wordbattle, emoji, draw, photo, escape, codewords, codebreaker, maze, slidepuzzle, ladder, ludo, uno, chess, monopoly, four`): `{id, kind, version, handoff?, how{alat,steps,menang,tips}, render?}`; game baru cukup menambah satu file ini
+- `assets/games/<id>.js` — 31 adapter (`truth, rather, quiz, this, likely, memory, story, mission, spicy, talk, ranking, taboo, q20, speed, wordchain, wordbattle, emoji, draw, photo, escape, codewords, codebreaker, maze, slidepuzzle, ladder, ludo, uno, chess, monopoly, four, badminton`): `{id, kind, version, handoff?, how{alat,steps,menang,tips}, render?}`; game baru cukup menambah satu file ini
 - `assets/steps.js` — cadangan instruksi per kategori (`pasangan/kreatif/puzzle/papan/arkade`); `get(id)` ambil dari registry dulu
 - `app.js` — `makeUi(body, ctx)` = `question/note/choiceList/memoryGrid/secretInput/generic`; `renderView` hanya: chrome → waiting → `DUA_REGISTRY.render(ui, v, ctx)`
 - `app.js` — blok katalog mulai ~line 342: `ART`, `CATALOG`, `CATS`, `DURS`, `catMeta/catName/durName/modeName`, `F`, `isFav/toggleFav`, `matchesFilter`, `buildFilters`, `paintFilterState`, `paintGames`, `resetFilters`, `buildHome`; binding filter ~line 940-1000; bootstrap `[data-art]` (hero/empty/brand) sebelum `$('p1').value = ...`
 
 ## Aturan teknis yang wajib dipertahankan
 - Jangan hapus blok `<style>` kritis kecil di `index.html` baris 11–24: flow.test.cjs:371-373 meng-assert string `/prefers-reduced-motion/`, `/min-height:44px/`, `/\.iconbtn\{width:44px;height:44px/` ada di outerHTML dokumen.
-- `#games [data-game]` = 30 dan `data-game` ada di `<button class="gamecard-main">` (bukan di `article`).
+- `#games [data-game]` = 31 dan `data-game` ada di `<button class="gamecard-main">` (bukan di `article`).
 - `#themes [data-theme]` = 9.
 - `.logo` = role=button + tabindex=0, 5× tap/Enter ≤4000 ms → `#ownerModal`, PIN 290726 (hash, jangan ditulis plaintext).
 - Semua label tombol & teks `.question` persis seperti kontrak tes.
@@ -73,6 +75,13 @@ Branch: `feature/dua-hati-arcade-expansion` (dari `21a9a5c`, tag `checkpoint-202
 - `test/registry.test.cjs` dapat cabang `kind === 'board'`: papan dianggap tampil bila ada salah satu dari `.choices button`, `.chess-sq`, `.four-drop`, `.hand .uno-card`, atau `.board .cell`.
 - `test/registry.test.cjs` juga menguji `steps.js` cadangan pakai id asing (`game-yang-tidak-ada`), bukan `uno`, karena `uno` sekarang punya adapter.
 
-## Langkah berikut — Tahap 8
-Arkade & realtime (Badminton 1/60 fixed timestep, reaksi, ketuk) —
-loop `requestAnimationFrame` yang deterministik, input dua pemain di satu layar, dan uji langkah tetap tanpa bergantung waktu nyata.
+## Catatan Tahap 8
+- Badminton memakai fase `plugin` dengan `realtime: true`. `plugins.js` kini menyimpan tanda itu di entri aturannya, sehingga `online.js` tahu kapan harus memakai jalur snapshot (bukan satu view per aksi).
+- Fisika kok langkah tetap `dt = 1/60`: gravitasi 34, kecepatan servis 62, batas 150, pantulan dinding 0,9, pukulan mempercepat 1,05. Sudut servis diambil dari jumlah tick (bukan rng) supaya hasilnya sama di semua HP.
+- Satu aksi `tick` maksimal 30 langkah; `pause` membuat tick diabaikan. Pemukul dibatasi `PAD_H/2` dari tepi atas/bawah.
+- Loop gambar (`requestAnimationFrame`) hanya dijalankan pemain 0 (host / HP lokal) dan berhenti sendiri bila aksi `tick` ditolak (game sudah berganti). Tes mematikan loop lewat `window.DUA_NO_AUTO_LOOP`.
+- `assets/net-snap.js` tidak menyentuh DOM dan tidak memakai timer: `now` disuntik, jadi bisa diuji dengan jam palsu. `snapshotter` membatasi kiriman 15 Hz (66,67 ms) dan menyimpan yang terbaru untuk `flush`; `buffer` menyimpan 2 detik riwayat dan memberi posisi yang diinterpolasi untuk tamu (delay gambar).
+- Satu HP: `target()` memindahkan giliran ke pemegang servis, sehingga tombol Servis aktif untuk pemain yang berhak. Di mode online, tombol Servis mati bila `kendali !== mine`.
+
+## Langkah berikut — Tahap 9
+Statistik, badge, favorit, riwayat, migrasi, dan aksesibilitas — memastikan 31 game tercatat di profil, badge baru untuk arkade, serta jalur fokus/keyboard dan pembaca layar tetap utuh.
