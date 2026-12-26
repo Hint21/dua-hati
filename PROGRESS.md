@@ -9,6 +9,7 @@ Branch: `feature/dua-hati-arcade-expansion` (dari `21a9a5c`, tag `checkpoint-202
 | 2 | `794d299` | index.html + app.js: header brand, hero ≤40vh, panel Main Bersama, katalog 9 kartu, filter kategori/durasi/mode/favorit + search, panel profil/statistik, play shell |
 | 3 | `c2e0518` | assets/steps.js, sheet `#gameDetail`, tombol info kartu, HUD `#shellPlayers`, meter `#progFill`, layar hasil `.result`, serah perangkat `.handoff`, `#roomState`, `#connBanner`, test/detail.test.cjs |
 | 4 | `2459304` | assets/games/registry.js (`W.DUA_REGISTRY`), 9 adapter `assets/games/<id>.js` dengan `how`, `steps.js` jadi cadangan kategori, `makeUi` + dispatch registry di `app.js`, test/registry.test.cjs |
+| 6 | `e650198` | 5 game puzzle & kerja sama (escape, codewords, codebreaker, maze, slidepuzzle), kind `move`+`slide`, data di content/arcade.js, test/games.puzzle.test.cjs |
 | 5 | `41e0fb3` | fase `plugin` di engine.js (`W.DUA_PLUGINS`), assets/games/{plugins,util} + 10 aturan kreatif (talk, ranking, taboo, q20, speed, wordchain, wordbattle, emoji, draw, photo), content/arcade.js, 10 entri DUA_GAMES, test/games.creative.test.cjs |
 
 ## Baseline tes (jangan turun)
@@ -24,6 +25,8 @@ Branch: `feature/dua-hati-arcade-expansion` (dari `21a9a5c`, tag `checkpoint-202
 | pin.test.cjs | 23 lulus, 0 gagal (idem) |
 | registry.test.cjs | 232 lulus, 0 gagal (idem) — Tahap 4, diperluas ke 19 adapter |
 | games.creative.test.cjs | 269 lulus, 0 gagal (idem) — baru di Tahap 5 |
+| registry.test.cjs | 288 lulus, 0 gagal (idem) — Tahap 6, 24 adapter + kind move/slide |
+| games.puzzle.test.cjs | 255 lulus, 0 gagal (idem) — baru di Tahap 6 |
 
 ## Peta file
 - `assets/css/tokens.css` — palet (#E85D86 primary, #19141F dark), spacing, radius, shadow, tipografi, `html.dark`
@@ -54,6 +57,12 @@ Branch: `feature/dua-hati-arcade-expansion` (dari `21a9a5c`, tag `checkpoint-202
 - `test/audit.cjs` hanya menyapu 9 game kartu (fase prompt/quiz/pick/mem); game plugin diuji di `games.creative.test.cjs`.
 - `.gameshell-top` ternyata masih dipakai `index.html:193`, jadi tidak dihapus.
 
-## Langkah berikut — Tahap 6
-Gelombang 2: game puzzle & kerja sama. Aturan baru cukup menambah file di `assets/games/` + entri `DUA_GAMES`/
-`DUA_CATALOG`, memakai fase `plugin` yang sudah ada (tanpa menyentuh `renderView`).
+## Catatan Tahap 6
+- 5 game puzzle memakai fase `plugin` yang sama; masing-masing mendaftar ke `DUA_PLUGINS` + `DUA_REGISTRY` dari filenya sendiri.
+- `registry.js` dapat kind baru `move` (maze, papan + pad 4 arah) dan `slide` (slidepuzzle, papan geser) — renderer sendiri, bukan `.choices`.
+- Privasi codewords: view hanya memuat `shown` (separuh pasangan) + `pick`; `deck[].code` mentah tidak pernah masuk view.
+- Data peta labirin & papan geser ada di `content/arcade.js` (`DUA_ARCADE.maze`, `.slides`).
+
+## Langkah berikut — Tahap 7
+Gelombang 3: game papan & kartu (UNO 108 kartu, catur, dam, monopoli 32 petak) —
+aturan di `assets/games/`, render papan di adapter sendiri, semua lewat fase `plugin`.
