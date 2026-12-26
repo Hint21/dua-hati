@@ -115,6 +115,71 @@
     photo: ['Sesuatu yang berwarna merah', 'Benda bulat', 'Sesuatu yang bisa dibaca', 'Benda kecil di laci',
       'Sesuatu yang berpasangan', 'Benda yang berkilau', 'Sesuatu yang lembut', 'Benda berukuran lebih besar dari telapak tangan',
       'Sesuatu yang biasa dipakai pagi', 'Benda yang mengeluarkan suara', 'Sesuatu yang berbau', 'Benda kesayanganmu',
-      'Sesuatu yang tidak dipakai sebulan terakhir', 'Benda yang bisa dilipat', 'Sesuatu yang ada di dekat pintu', 'Benda yang berwarna gelap']
+      'Sesuatu yang tidak dipakai sebulan terakhir', 'Benda yang bisa dilipat', 'Sesuatu yang ada di dekat pintu', 'Benda yang berwarna gelap'],
+
+    // Mini Escape Room — tiga ruang, satu teka-teki per ruang. `a` = indeks jawaban.
+    escape: [
+      { q: 'Pintu pertama punya tiga saklar dan satu lampu. Saklar mana yang menyalakan lampu?',
+        opts: ['Saklar paling dekat pintu', 'Saklar tengah', 'Saklar paling jauh', 'Tidak ada yang menyalakan'],
+        a: 1, explain: 'Lampu di ruang tengah biasanya disambung ke saklar tengah — cek dulu sebelum memilih yang jauh.' },
+      { q: 'Ada kunci di dalam botol kaca tanpa tutup. Bagaimana mengeluarkannya tanpa memecahkan botol?',
+        opts: ['Ditunggingkan', 'Botol diisi air sampai kunci mengapung keluar', 'Botol dipanaskan', 'Kunci ditarik dengan magnet'],
+        a: 1, explain: 'Kunci besi bisa tenggelam, tapi air yang meluap mendorongnya keluar lewat mulut botol.' },
+      { q: 'Tiga kotak berlabel SALAH semua. Kotak mana yang harus dibuka lebih dulu?',
+        opts: ['Kotak berlabel apel', 'Kotak berlabel jeruk', 'Kotak berlabel campuran', 'Semua harus dibuka bersamaan'],
+        a: 2, explain: 'Kotak berlabel campuran pasti isinya satu jenis saja; dari situ dua label lain ikut terbaca.' },
+      { q: 'Jam di ruang buntu menunjukkan 03.00 tapi matahari masih tinggi. Apa artinya?',
+        opts: ['Jamnya rusak', 'Ruang itu di belahan bumi lain', 'Cermin membalik tampilan jam', 'Tidak ada yang aneh'],
+        a: 2, explain: 'Cermin membalik angka; yang tampak 03.00 sebenarnya 09.00 di pagi hari.' },
+      { q: 'Sebuah pintu hanya terbuka bila dua orang menekan tombol berbeda di saat yang sama. Apa yang harus dilakukan?',
+        opts: ['Menekan bergantian', 'Menekan bersamaan setelah hitungan', 'Menekan tombol yang sama', 'Menunggu pintu terbuka sendiri'],
+        a: 1, explain: 'Butuh kerja sama: hitung bertiga, lalu tekan bersamaan.' },
+      { q: 'Lilin pendek dan lilin panjang, satu korek. Mana yang dinyalakan dulu?',
+        opts: ['Lilin panjang', 'Lilin pendek', 'Koreknya dulu', 'Dua-duanya sekaligus'],
+        a: 2, explain: 'Koreknya dulu — tanpa api, tidak ada lilin yang menyala.' }
+    ],
+
+    // Kode Berdua — satu kode empat kata, `pool` berisi enam pilihan.
+    codewords: [
+      { code: ['apel', 'bulan', 'harimau', 'roti'], pool: ['apel', 'bulan', 'harimau', 'roti', 'sepatu', 'pelangi'] },
+      { code: ['kopi', 'gunting', 'awan', 'kunci'], pool: ['kopi', 'gunting', 'awan', 'kunci', 'sapu', 'gitar'] },
+      { code: ['pantai', 'lilin', 'sikat', 'bintang'], pool: ['pantai', 'lilin', 'sikat', 'bintang', 'ember', 'cermin'] },
+      { code: ['sepeda', 'pensil', 'hujan', 'sendok'], pool: ['sepeda', 'pensil', 'hujan', 'sendok', 'lampu', 'sabun'] },
+      { code: ['kucing', 'pintu', 'gula', 'layang'], pool: ['kucing', 'pintu', 'gula', 'layang', 'kaus', 'jendela'] }
+    ],
+
+    // Codebreaker — kode empat simbol tanpa kembar; kandidat dibuat dari permutasi ini.
+    codebreaker: { symbols: ['🍎', '🍋', '🍇', '🍒'] },
+
+    // Temukan Jalan Bersama — '#' dinding, '.' jalan, 7x7, dari (0,0) ke (6,6).
+    maze: [
+      { name: 'Lorong Sempit', start: [0, 0], goal: [6, 6], grid: [
+        '.......',
+        '.#####.',
+        '.....#.',
+        '.###.#.',
+        '.#...#.',
+        '.#.####',
+        '.......'
+      ] },
+      { name: 'Kamar Berputar', start: [0, 6], goal: [6, 0], grid: [
+        '#####..',
+        '...#...',
+        '.#.#.#.',
+        '.#...#.',
+        '.#####.',
+        '.......',
+        '.######'
+      ] },
+      { name: 'Lorong Terbalik', start: [6, 6], goal: [0, 0], grid: [
+        '.......',
+        '.#####.',
+        '.....#.',
+        '.###.#.',
+        '.#...#.',
+        '.#.####',
+        '.......'
+      ] }
+    ]
   };
 })(typeof window !== 'undefined' ? window : globalThis);

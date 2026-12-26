@@ -86,10 +86,10 @@ function playOut(s, label) {
   await run('katalog', async () => {
     const t = await track();
     const R = t.window.DUA_REGISTRY, P = t.window.DUA_PLUGINS;
-    ok(t.document.querySelectorAll('#games [data-game]').length === 19, 'katalog: 19 kartu game');
-    ok(t.document.querySelectorAll('#games [data-info]').length === 19, 'katalog: 19 tombol detail');
-    ok(R.size() === 19, 'registry: 19 adapter terdaftar (dapat ' + R.size() + ')');
-    ok(P.size() === NEW.length, 'plugins: 10 aturan terdaftar (dapat ' + P.size() + ')');
+    ok(t.document.querySelectorAll('#games [data-game]').length === 24, 'katalog: 24 kartu game');
+    ok(t.document.querySelectorAll('#games [data-info]').length === 24, 'katalog: 24 tombol detail');
+    ok(R.size() === 24, 'registry: 24 adapter terdaftar (dapat ' + R.size() + ')');
+    ok(P.size() >= NEW.length, 'plugins: minimal ' + NEW.length + ' aturan terdaftar (dapat ' + P.size() + ')');
     NEW.forEach(id => {
       ok(P.has(id), 'plugins: aturan ' + id + ' ada');
       ok(R.has(id), 'registry: adapter ' + id + ' ada');

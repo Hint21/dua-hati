@@ -32,4 +32,9 @@ window.DUA_GAMES = {
   emoji: { title: 'Tebak Emoji', emoji: '😼', desc: 'Deretan emoji, satu frasa. Pilih jawaban paling masuk akal.' },
   draw: { title: 'Gambar & Tebak', emoji: '🎨', desc: 'Gambar pakai kotak-kotak, pasangan menebak tanpa melihat kata.' },
   photo: { title: 'Photo Hunt', emoji: '🔍', desc: 'Cari benda di sekitar kalian, tunjukkan, lalu tandai.' },
+  escape: { title: 'Mini Escape Room', emoji: '🚪', desc: 'Tiga ruang terkunci, tiga teka-teki. Dua percobaan tiap ruang.' },
+  codewords: { title: 'Kode Berdua', emoji: '🔑', desc: 'Kalian masing-masing pegang separuh kode. Isi separuh milik pasangan.' },
+  codebreaker: { title: 'Codebreaker', emoji: '🧠', desc: 'Pecahkan kode empat simbol lewat petunjuk posisi, delapan tebakan.' },
+  maze: { title: 'Temukan Jalan Bersama', emoji: '🧭', desc: 'Satu labirin, satu jalur, langkah terbatas. Arahkan bergantian.' },
+  slidepuzzle: { title: 'Puzzle Foto Bersama', emoji: '🧩', desc: 'Geser delapan keping sampai urut, satu langkah bergantian.' },
 };

@@ -171,7 +171,7 @@ const hasText = (t, s) => t.buttons().some(b => b.textContent.trim() === s);
   await run('tema-level', async () => {
     const t = await track();
     ok(t.document.querySelectorAll('#themes [data-theme]').length === 9, 'tema: 9 chip tema');
-    ok(t.document.querySelectorAll('#games [data-game]').length === 19, 'game: 19 kartu game');
+    ok(t.document.querySelectorAll('#games [data-game]').length === 24, 'game: 24 kartu game');
     ok(!!t.document.querySelector('[data-game="story"]'), 'game: Cerita Berdua ada');
     t.document.querySelector('#themes [data-theme="romantis"]').click();
     t.document.querySelector('#levels [data-lvl="berani"]').click();

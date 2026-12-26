@@ -727,3 +727,55 @@
 .hunt-item.on { border-color: var(--c-success); background: var(--c-success-soft); }
 .hunt-tools { display: flex; justify-content: center; margin-top: var(--sp-3); }
 
+
+/* Kode Berdua */
+.code-slots { display: flex; gap: var(--sp-2); justify-content: center; margin-top: var(--sp-3); flex-wrap: wrap; }
+.code-slot {
+  display: inline-flex; align-items: center; justify-content: center;
+  min-width: 72px; min-height: 52px; padding: 0 var(--sp-2);
+  border-radius: var(--r-md); border: 1px solid var(--c-border);
+  background: var(--c-surface); font-size: var(--fs-md); font-weight: 600;
+}
+.code-slot.hidden-slot { color: var(--c-text-faint); border-style: dashed; background: transparent; }
+
+/* Codebreaker */
+.code-log { display: grid; gap: 4px; width: 100%; max-width: 420px; margin-top: var(--sp-3); }
+.code-log-row {
+  display: flex; align-items: center; gap: var(--sp-2);
+  padding: 6px var(--sp-3); border-radius: var(--r-sm);
+  border: 1px solid var(--c-border); background: var(--c-surface); font-size: var(--fs-sm);
+}
+.code-log-row .k { font-weight: 600; letter-spacing: 2px; }
+.code-log-row .v { margin-left: auto; color: var(--c-text-soft); }
+
+/* Temukan Jalan Bersama */
+.maze-grid {
+  display: grid; gap: 2px; width: min(100%, 322px); aspect-ratio: 1 / 1;
+  padding: 6px; border-radius: var(--r-md);
+  background: var(--c-board-dark); border: 1px solid var(--c-border);
+}
+.maze-cell {
+  display: flex; align-items: center; justify-content: center;
+  border-radius: 3px; font-size: 12px; line-height: 1;
+}
+.maze-cell.free { background: var(--c-board-light); }
+.maze-cell.wall { background: var(--c-board-ink); }
+.maze-cell.me { background: var(--c-primary); color: #fff; }
+.maze-cell.goal { background: var(--c-success-soft); color: var(--c-success); font-weight: 700; }
+.maze-pad { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--sp-2); max-width: 320px; margin-top: var(--sp-3); }
+.maze-pad .choice { min-height: 44px; }
+
+/* Puzzle Foto Bersama */
+.slide-grid {
+  display: grid; grid-template-columns: repeat(3, 1fr); gap: 4px;
+  width: min(100%, 300px); aspect-ratio: 1 / 1; margin-top: var(--sp-3);
+  padding: 6px; border-radius: var(--r-md);
+  background: var(--c-board-dark); border: 1px solid var(--c-border);
+}
+.slide-cell {
+  border: 0; border-radius: var(--r-sm); min-height: 44px; cursor: pointer;
+  background: var(--c-surface); color: var(--c-text);
+  font-size: var(--fs-lg); font-weight: 700;
+}
+.slide-cell.empty { background: transparent; cursor: default; }
+.slide-cell:focus-visible { outline: 2px solid var(--c-primary); outline-offset: -2px; }

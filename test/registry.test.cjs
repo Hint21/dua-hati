@@ -6,9 +6,11 @@ const failures = [];
 const ok = (c, m) => { if (c) { pass++; } else { fail++; failures.push(m); console.log('FAIL', m); } };
 const setProfile = (t, n1, n2) => { t.$('p1').value = n1; t.$('p2').value = n2; t.$('start').click(); };
 const GAMES = ['truth', 'rather', 'quiz', 'this', 'likely', 'memory', 'story', 'mission', 'spicy',
-  'talk', 'ranking', 'taboo', 'q20', 'speed', 'wordchain', 'wordbattle', 'emoji', 'draw', 'photo'];
+  'talk', 'ranking', 'taboo', 'q20', 'speed', 'wordchain', 'wordbattle', 'emoji', 'draw', 'photo',
+  'escape', 'codewords', 'codebreaker', 'maze', 'slidepuzzle'];
 const KIND = { truth: 'choices', rather: 'choices', quiz: 'quiz', this: 'choices', likely: 'choices', memory: 'memory', story: 'choices', mission: 'choices', spicy: 'choices',
-  talk: 'choices', ranking: 'choices', taboo: 'choices', q20: 'typing', speed: 'typing', wordchain: 'typing', wordbattle: 'typing', emoji: 'choices', draw: 'board', photo: 'hunt' };
+  talk: 'choices', ranking: 'choices', taboo: 'choices', q20: 'typing', speed: 'typing', wordchain: 'typing', wordbattle: 'typing', emoji: 'choices', draw: 'board', photo: 'hunt',
+  escape: 'choices', codewords: 'choices', codebreaker: 'choices', maze: 'move', slidepuzzle: 'slide' };
 
 (async () => {
   let live = [];
@@ -24,9 +26,9 @@ const KIND = { truth: 'choices', rather: 'choices', quiz: 'quiz', this: 'choices
     const t = await track();
     const R = t.window.DUA_REGISTRY;
     ok(!!R, 'registry: DUA_REGISTRY tersedia');
-    ok(R.size() === 19, 'registry: 19 adapter terdaftar, dapat ' + R.size());
+    ok(R.size() === 24, 'registry: 24 adapter terdaftar, dapat ' + R.size());
     const ids = R.list().map(a => a.id).sort().join(',');
-    ok(ids === GAMES.slice().sort().join(','), 'registry: id adapter = 19 game: ' + ids);
+    ok(ids === GAMES.slice().sort().join(','), 'registry: id adapter = 24 game: ' + ids);
     const cards = [...t.document.querySelectorAll('#games [data-game]')].map(b => b.getAttribute('data-game')).sort().join(',');
     ok(ids === cards, 'registry: setiap kartu katalog punya adapter');
     ok(R.has('truth') && !R.has('nope'), 'registry: has() benar');
@@ -91,6 +93,13 @@ const KIND = { truth: 'choices', rather: 'choices', quiz: 'quiz', this: 'choices
         ok(!!body.querySelector('input.answer[type=password]'), 'render: quiz pakai input rahasia adapter');
       } else if (id === 'memory') {
         ok(body.querySelectorAll('.memgrid .mem').length >= 8, 'render: memory pakai papan kartu adapter');
+      } else if (KIND[id] === 'move') {
+        ok(!!body.querySelector('.question'), 'render: ' + id + ' ada .question');
+        ok(body.querySelectorAll('.maze-grid .maze-cell').length >= 9, 'render: ' + id + ' papan labirin tampil');
+        ok(body.querySelectorAll('.maze-pad button').length === 4, 'render: ' + id + ' punya 4 tombol arah');
+      } else if (KIND[id] === 'slide') {
+        ok(!!body.querySelector('.question'), 'render: ' + id + ' ada .question');
+        ok(body.querySelectorAll('.slide-grid .slide-cell').length >= 9, 'render: ' + id + ' papan geser tampil');
       } else {
         ok(!!body.querySelector('.question'), 'render: ' + id + ' ada .question');
         ok(body.querySelectorAll('.choices button').length >= 1, 'render: ' + id + ' punya tombol pilihan');
