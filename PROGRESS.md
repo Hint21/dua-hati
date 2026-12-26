@@ -7,6 +7,7 @@ Branch: `feature/dua-hati-arcade-expansion` (dari `21a9a5c`, tag `checkpoint-202
 |---|---|---|
 | 1 | `732aeb0` | tokens.css, app.css, catalog.css, games.css, assets/art.js, assets/brand/mark.svg, favicon |
 | 2 | `794d299` | index.html + app.js: header brand, hero ≤40vh, panel Main Bersama, katalog 9 kartu, filter kategori/durasi/mode/favorit + search, panel profil/statistik, play shell |
+| 3 | `c2e0518` | assets/steps.js, sheet `#gameDetail`, tombol info kartu, HUD `#shellPlayers`, meter `#progFill`, layar hasil `.result`, serah perangkat `.handoff`, `#roomState`, `#connBanner`, test/detail.test.cjs |
 
 ## Baseline tes (jangan turun)
 | Suite | Hasil |
@@ -17,6 +18,7 @@ Branch: `feature/dua-hati-arcade-expansion` (dari `21a9a5c`, tag `checkpoint-202
 | flow.test.cjs | 112 lulus, 0 gagal (butuh NODE_PATH=%TEMP%\duahati-test\node_modules) |
 | online.test.cjs | 75 lulus, 0 gagal (idem) |
 | pin.test.cjs | 22 lulus, 0 gagal (idem) |
+| detail.test.cjs | 46 lulus, 0 gagal (idem) — baru di Tahap 3 |
 
 ## Peta file
 - `assets/css/tokens.css` — palet (#E85D86 primary, #19141F dark), spacing, radius, shadow, tipografi, `html.dark`
@@ -35,6 +37,7 @@ Branch: `feature/dua-hati-arcade-expansion` (dari `21a9a5c`, tag `checkpoint-202
 - Semua label tombol & teks `.question` persis seperti kontrak tes.
 - Tidak ada `<img>` di DOM (uji XSS).
 
-## Langkah berikut — Tahap 3
-Detail game, halaman instruksi, game shell, hasil, modal, loading, error, reconnect.
-Belum ada: `.overlay/.modal/.sheet` dipakai nyata, state loading/error room, banner reconnect.
+## Langkah berikut — Tahap 4
+Registry modular + adapter engine untuk 9 game lama.
+Target: `assets/games/<id>.js` mendaftar ke `W.DUA_REGISTRY` (id, meta, mount(el, ctx)),
+`engine.js` tetap sumber state, `app.js` memanggil adapter lewat registry (bukan if/else per game).
