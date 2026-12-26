@@ -674,7 +674,7 @@
   border: 1px solid var(--c-border); background: var(--c-surface);
   width: 100%; max-width: 380px;
 }
-.clue-word { font-family: var(--font-display); font-size: var(--fs-xl); color: var(--c-primary-strong); text-align: center; }
+.clue-word { font-family: var(--font-display); font-size: var(--fs-xl); color: var(--c-primary-strong); text-align: center; overflow-wrap: anywhere; }
 .forbidden { display: flex; flex-wrap: wrap; gap: var(--sp-2); justify-content: center; }
 .forbid-chip {
   padding: 4px 10px; border-radius: 999px; font-size: var(--fs-sm);
@@ -813,6 +813,8 @@
   font-size: var(--fs-sm); color: var(--c-text-muted);
 }
 .hud-skor { font-weight: 800; color: var(--c-text); font-size: var(--fs-md); letter-spacing: .04em; }
+.hud-set { color: var(--c-text-muted); letter-spacing: .02em; }
+.hud-kendali { color: var(--c-secondary); font-weight: 600; }
 .court-pad {
   display: grid; grid-template-columns: repeat(4, 1fr); gap: var(--sp-2);
   width: min(100%, 520px); margin-top: var(--sp-2);
