@@ -689,83 +689,102 @@
     try { paintCombo(); } catch (e) {}
   }
 
+  // Renderer dipakai adapter registry (assets/games/*.js). Semua elemen dibuat
+  // lewat ui.* supaya adapter tidak perlu tahu id/kelas internal DOM.
+  function makeUi(body, ctx) {
+    const question = text => {
+      if (!text) return;
+      const q = D.createElement('div'); q.className = 'question'; q.textContent = text; q.setAttribute('aria-live', 'polite'); body.appendChild(q);
+    };
+    const note = text => {
+      if (!text) return;
+      const n = D.createElement('div'); n.className = 'note'; n.style.marginTop = '12px'; n.textContent = text; body.appendChild(n);
+    };
+    const choiceList = (list, view) => {
+      if (!list || !list.length) return;
+      const wrap = D.createElement('div'); wrap.className = 'choices';
+      list.forEach(c => {
+        const b = D.createElement('button'); b.type = 'button'; b.className = 'choice'; b.textContent = c.label;
+        b.addEventListener('click', () => view.act(c.action, c.value));
+        wrap.appendChild(b);
+      });
+      body.appendChild(wrap);
+    };
+    const ui = {
+      body: body,
+      act: (action, value) => ctx.act(action, value),
+      question: question,
+      note: note,
+      choiceList: choiceList,
+      // papan kartu (memory)
+      memoryGrid: (v, c) => {
+        const grid = D.createElement('div'); grid.className = 'memgrid';
+        (v.memory || []).forEach((card, idx) => {
+          const b = D.createElement('button');
+          b.type = 'button';
+          b.className = 'mem' + (card.state ? ' open' : '');
+          b.textContent = card.label;
+          b.setAttribute('aria-label', card.state ? 'Kartu terbuka ' + card.label : 'Kartu tertutup');
+          if (v.canFlip && card.state === 0) b.addEventListener('click', () => c.act('flip', idx));
+          else b.setAttribute('aria-disabled', 'true');
+          grid.appendChild(b);
+        });
+        body.appendChild(grid);
+        if (v.wait) note(v.wait);
+      },
+      // input jawaban rahasia (kuis)
+      secretInput: (v, c) => {
+        question(v.prompt);
+        const inp = D.createElement('input');
+        inp.type = 'password'; inp.className = 'answer'; inp.maxLength = 120;
+        inp.placeholder = 'Jawaban rahasia'; inp.autocomplete = 'off';
+        inp.setAttribute('aria-label', 'Jawaban rahasia');
+        body.appendChild(inp);
+        const wrap = D.createElement('div'); wrap.className = 'choices';
+        let sent = false;
+        const send = () => {
+          const text = inp.value.trim();
+          if (!text) { toast('Isi jawaban dulu'); inp.focus(); return; }
+          if (sent) return;
+          sent = true;
+          const r = c.act('answer', text);
+          if (r && r.ok === false) { sent = false; toast('Jawaban belum bisa dikunci'); }
+        };
+        (v.choices || []).forEach(ch => {
+          const b = D.createElement('button'); b.type = 'button'; b.className = 'choice'; b.textContent = ch.label;
+          b.addEventListener('click', () => { if (ch.action === 'answer') send(); else c.act(ch.action, ch.value); });
+          wrap.appendChild(b);
+        });
+        inp.addEventListener('keydown', e => { if (e.key === 'Enter') { e.preventDefault(); send(); } });
+        body.appendChild(wrap);
+        inp.focus();
+      },
+      // pilihan / teks (mayoritas permainan)
+      generic: (v, c) => {
+        question(v.prompt);
+        if (v.phase === 'end') { addResult(v, c, body); return; }
+        choiceList(v.choices, c);
+        if (v.wait) note(v.wait);
+      }
+    };
+    return ui;
+  }
+
   function renderView(v, ctx) {
     renderChrome(v);
     const body = $('gameBody');
     body.textContent = '';
-    const addQ = text => {
-      if (!text) return;
-      const q = D.createElement('div'); q.className = 'question'; q.textContent = text; q.setAttribute('aria-live', 'polite'); body.appendChild(q);
-    };
-    const addNote = text => {
-      if (!text) return;
-      const n = D.createElement('div'); n.className = 'note'; n.style.marginTop = '12px'; n.textContent = text; body.appendChild(n);
-    };
+    const ui = makeUi(body, ctx);
 
     if (v.kind === 'waiting') {
-      if (v.prompt) addQ(v.prompt);
-      if (v.wait && v.wait !== v.prompt) addNote(v.wait);
+      ui.question(v.prompt);
+      if (v.wait && v.wait !== v.prompt) ui.note(v.wait);
       return;
     }
 
-    if (v.kind === 'memory') {
-      const grid = D.createElement('div'); grid.className = 'memgrid';
-      (v.memory || []).forEach((c, idx) => {
-        const b = D.createElement('button');
-        b.type = 'button';
-        b.className = 'mem' + (c.state ? ' open' : '');
-        b.textContent = c.label;
-        b.setAttribute('aria-label', c.state ? 'Kartu terbuka ' + c.label : 'Kartu tertutup');
-        if (v.canFlip && c.state === 0) b.addEventListener('click', () => ctx.act('flip', idx));
-        else b.setAttribute('aria-disabled', 'true');
-        grid.appendChild(b);
-      });
-      body.appendChild(grid);
-      if (v.wait) addNote(v.wait);
-      return;
-    }
-
-    if (v.kind === 'input') {
-      addQ(v.prompt);
-      const inp = D.createElement('input');
-      inp.type = 'password'; inp.className = 'answer'; inp.maxLength = 120;
-      inp.placeholder = 'Jawaban rahasia'; inp.autocomplete = 'off';
-      inp.setAttribute('aria-label', 'Jawaban rahasia');
-      body.appendChild(inp);
-      const wrap = D.createElement('div'); wrap.className = 'choices';
-      let sent = false;
-      const send = () => {
-        const text = inp.value.trim();
-        if (!text) { toast('Isi jawaban dulu'); inp.focus(); return; }
-        if (sent) return;
-        sent = true;
-        const r = ctx.act('answer', text);
-        if (r && r.ok === false) { sent = false; toast('Jawaban belum bisa dikunci'); }
-      };
-      (v.choices || []).forEach(c => {
-        const b = D.createElement('button'); b.type = 'button'; b.className = 'choice'; b.textContent = c.label;
-        b.addEventListener('click', () => { if (c.action === 'answer') send(); else ctx.act(c.action, c.value); });
-        wrap.appendChild(b);
-      });
-      inp.addEventListener('keydown', e => { if (e.key === 'Enter') { e.preventDefault(); send(); } });
-      body.appendChild(wrap);
-      inp.focus();
-      return;
-    }
-
-    // choices / text
-    addQ(v.prompt);
-    if (v.phase === 'end') { addResult(v, ctx, body); return; }
-    if (v.choices && v.choices.length) {
-      const wrap = D.createElement('div'); wrap.className = 'choices';
-      v.choices.forEach(c => {
-        const b = D.createElement('button'); b.type = 'button'; b.className = 'choice'; b.textContent = c.label;
-        b.addEventListener('click', () => ctx.act(c.action, c.value));
-        wrap.appendChild(b);
-      });
-      body.appendChild(wrap);
-    }
-    if (v.wait) addNote(v.wait);
+    const R = W.DUA_REGISTRY;
+    if (R && typeof R.render === 'function') R.render(ui, v, ctx);
+    else ui.generic(v, ctx);
   }
 
   // Layar hasil: pemenang, skor akhir, ringkasan, aksi, bagikan.
