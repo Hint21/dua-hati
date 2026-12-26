@@ -31,6 +31,8 @@ Branch: `feature/dua-hati-arcade-expansion` (dari `21a9a5c`, tag `checkpoint-202
 | games.board.test.cjs | 226 lulus, 0 gagal (idem) — baru di Tahap 7 |
 | games.arcade.test.cjs | 128 lulus, 0 gagal (idem) — baru di Tahap 8 |
 | stats.test.cjs | 114 lulus, 0 gagal (idem) — baru di Tahap 9 |
+| privacy.cjs | 3981 lulus, 0 gagal (idem) — baru di Tahap 10, audit kebocoran rahasia |
+| responsive.cjs | 178 lulus, 0 gagal (idem) — baru di Tahap 10, CSS & lebar layar |
 
 ## Peta file
 - `assets/css/tokens.css` — palet (#E85D86 primary, #19141F dark), spacing, radius, shadow, tipografi, `html.dark`
@@ -96,5 +98,12 @@ Branch: `feature/dua-hati-arcade-expansion` (dari `21a9a5c`, tag `checkpoint-202
 - `prefers-reduced-motion` dimatikan lewat `STORE.motionOk()` → `REDUCE` di `app.js`; semua konfeti/celebrate lewat satu pembungkus, jadi tidak ada animasi besar saat pengguna memintanya berhenti.
 - `test/stats.test.cjs` menjalankan aplikasi sungguhan di jsdom (bukan hanya modul): migrasi dari data v1, tombol favorit (`#games [data-fav]` — tombolnya saudara `.gamecard-main`, bukan anak `[data-game]`), main sampai selesai, lalu kartu statistik di beranda.
 
-## Langkah berikut — Tahap 10
-Tahap akhir: sapu semua suite sekali lagi, audit privasi (tidak ada kunci jawaban / PIN / data pribadi yang bocor ke DOM atau storage lawan), cek responsif 360 px & lanskap, rapi-rapi dokumentasi (README + PROGRESS) dan tulis panduan playtest manual untuk 31 game.
+## Catatan Tahap 10
+- Audit privasi (`test/privacy.cjs`, 3981 asersi) menyapu 31 game × 40 langkah lalu membedah pesan yang dikirim: yang boleh lewat hanya `viewFor`, bukan state. Tidak ada `pstate`, `rng`, `pool`, kartu tangan lawan, kunci jawaban, atau hash PIN yang ikut. Nama pemain berbahaya (tag, kutip, emoji) tetap teks. `localStorage` tidak pernah menyimpan rahasia.
+- Audit responsif (`test/responsive.cjs`, 178 asersi) mencocokkan setiap kelas yang dipakai renderer dengan aturan CSS-nya, lalu memeriksa meta viewport, `overflow-x`, kontainer yang memang digeser, target sentuh ≥44 px, teks panjang, breakpoint 320–1280 px, `prefers-reduced-motion`, dan tidak ada aset dari internet.
+- Dua celah nyata ketemu dan ditutup: `.hud-set` + `.hud-kendali` dipakai `badminton.js` tapi belum punya aturan CSS, dan `.clue-word` (Taboo) tidak punya `overflow-wrap` sehingga kata panjang menembus layar.
+- Blok lapangan `.court`/`.paddle`/`.shuttle` sudah ada sejak Tahap 8. Saat audit sempat ditambahkan ulang dan sempat ada dua definisi; duplikat dibuang supaya satu kelas = satu definisi, dan `test/responsive.cjs` menegaskan itu.
+- Dokumentasi: `README.md` (31 game, 15 suite, cara tes), `ARCHITECTURE.md` (alur data, kontrak adapter, protokol online, batas privasi), `PLAYTEST.md` (uji manual per game + cek visual yang tidak bisa dijsdom), `CHANGELOG.md` (riwayat per tahap).
+
+## Status akhir
+Semua 10 tahap selesai. 31 game (9 kartu lama + 22 fase `plugin`), 15 suite tes, 0 gagal.
