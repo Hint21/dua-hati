@@ -13,6 +13,7 @@ Branch: `feature/dua-hati-arcade-expansion` (dari `21a9a5c`, tag `checkpoint-202
 | 5 | `41e0fb3` | fase `plugin` di engine.js (`W.DUA_PLUGINS`), assets/games/{plugins,util} + 10 aturan kreatif (talk, ranking, taboo, q20, speed, wordchain, wordbattle, emoji, draw, photo), content/arcade.js, 10 entri DUA_GAMES, test/games.creative.test.cjs |
 | 8 | `aa66554` | Badminton Duel (fisika 1/60, set 11 poin, best-of-three, loop gambar hanya host) + `assets/net-snap.js` (`DuaSnap` 15 Hz, interp, buffer) + `online.js` snapshot realtime + test/games.arcade.test.cjs |
 | 7 | `00bfdd4` | 6 game papan & kartu (four, ladder, ludo, uno, chess, monopoly), kind `board`, data di content/arcade.js, sewa monopoli masuk ke pemilik, test/games.board.test.cjs |
+| 9 | `cb16ab4` | assets/store.js (skema v2 + migrasi + addResult/tick/motionOk), assets/badges.js (39 lencana dari katalog), kartu statistik + favorit + riwayat di app.js, test/stats.test.cjs |
 
 ## Baseline tes (jangan turun)
 | Suite | Hasil |
@@ -29,6 +30,7 @@ Branch: `feature/dua-hati-arcade-expansion` (dari `21a9a5c`, tag `checkpoint-202
 | games.puzzle.test.cjs | 255 lulus, 0 gagal (idem) — baru di Tahap 6 |
 | games.board.test.cjs | 226 lulus, 0 gagal (idem) — baru di Tahap 7 |
 | games.arcade.test.cjs | 128 lulus, 0 gagal (idem) — baru di Tahap 8 |
+| stats.test.cjs | 114 lulus, 0 gagal (idem) — baru di Tahap 9 |
 
 ## Peta file
 - `assets/css/tokens.css` — palet (#E85D86 primary, #19141F dark), spacing, radius, shadow, tipografi, `html.dark`
@@ -37,6 +39,8 @@ Branch: `feature/dua-hati-arcade-expansion` (dari `21a9a5c`, tag `checkpoint-202
 - `assets/css/games.css` — `.gameshell`, `.panel.gameshell`, `.gameshell-top`, `.gameplay`, `.question`, `.choice`, memgrid, board/cell/piece, four-grid, UNO, chess, canvas wrap, draw toolbar, touch-pad, handoff, result, talk-card, meter, spinner, `.reacts/.react`
 - `assets/art.js` — `ART.heroArt()`, `ART.emptyArt(kind)`, `ART.gameArt({id,category,title})`, `ART.brandMark()` (semua SVG inline, tanpa aset eksternal)
 - `assets/catalog-meta.js` — `window.DUA_CATALOG` = metadata 31 game (cat, dur, mode, hot)
+- `assets/store.js` — `W.DuaStore` { VERSION 2, KEY 'duahati', MAX_HIST 20, MAX_LOG 50 }: `parse`/`serialize`/`upgrade` (migrasi v1→v2 + sanitasi), `addResult(S, {game, title, got, result, at})` → `{seri, menang, skor}`, `tick({left, hidden, overlay})`, `fmt`, `motionOk(media)
+- `assets/badges.js` — `W.DuaBadges` { BASE (8 lencana perjalanan), list(games), find(games, id), check(S, games) }: lencana per game dibangun dari katalog, jadi game baru otomatis dapat lencana
 - `assets/games/plugins.js` — `W.DUA_PLUGINS` { register, get, has, list, size }: 22 aturan game fase `plugin` (init/handle/view/target/auto + tanda `realtime`)
 - `assets/games/registry.js` — `W.DUA_REGISTRY` { register, get, has, list, size, howTo, render }: satu pintu pendaftaran game; `render(ui, view, ctx)` memilih papan kartu / input rahasia / render kustom adapter / renderer umum
 - `assets/games/<id>.js` — 31 adapter (`truth, rather, quiz, this, likely, memory, story, mission, spicy, talk, ranking, taboo, q20, speed, wordchain, wordbattle, emoji, draw, photo, escape, codewords, codebreaker, maze, slidepuzzle, ladder, ludo, uno, chess, monopoly, four, badminton`): `{id, kind, version, handoff?, how{alat,steps,menang,tips}, render?}`; game baru cukup menambah satu file ini
@@ -83,5 +87,14 @@ Branch: `feature/dua-hati-arcade-expansion` (dari `21a9a5c`, tag `checkpoint-202
 - `assets/net-snap.js` tidak menyentuh DOM dan tidak memakai timer: `now` disuntik, jadi bisa diuji dengan jam palsu. `snapshotter` membatasi kiriman 15 Hz (66,67 ms) dan menyimpan yang terbaru untuk `flush`; `buffer` menyimpan 2 detik riwayat dan memberi posisi yang diinterpolasi untuk tamu (delay gambar).
 - Satu HP: `target()` memindahkan giliran ke pemegang servis, sehingga tombol Servis aktif untuk pemain yang berhak. Di mode online, tombol Servis mati bila `kendali !== mine`.
 
-## Langkah berikut — Tahap 9
-Statistik, badge, favorit, riwayat, migrasi, dan aksesibilitas — memastikan 31 game tercatat di profil, badge baru untuk arkade, serta jalur fokus/keyboard dan pembaca layar tetap utuh.
+## Catatan Tahap 9
+- Satu sumber kebenaran data = `assets/store.js`. Bentuk lama (v1) dibaca apa adanya lalu dinaikkan ke v2 saat dibaca; penulisan berikutnya selalu v2, dan data lama (skor, riwayat, nama, tanggal, level, tema, lencana) tidak hilang.
+- `parse()` membershipkan data rusak: tipe salah dibuang, teks dipotong, daftar diiris (log 50, riwayat 20, lencana 60), nama theme asing tidak bikin crash. Skor berbentuk teks (`'1'`) tetap dihitung — adapter lama mengirim teks.
+- `addResult()` mengisi statistik (sesi, menang per pemain, seri, kompak = dua-duanya dapat poin) dan log terstruktur. Pemenang dikembalikan ke layar hasil, jadi logika "seri/kompak" tidak diduplikasi di `app.js`.
+- Lencana dinamis: 8 lencana perjalanan (`assets/badges.js` BASE) + satu lencana per game dari katalog → 39 sekarang, otomatis bertambah kalau katalog bertambah. `check()` tidak pernah menambah id ganda.
+- Timer dipindah ke `STORE.tick()`: tab tersembunyi (`hidden`) atau dialog terbuka (`overlay`) tidak memotong waktu, dan `fmt()` selalu `0:0X`.
+- `prefers-reduced-motion` dimatikan lewat `STORE.motionOk()` → `REDUCE` di `app.js`; semua konfeti/celebrate lewat satu pembungkus, jadi tidak ada animasi besar saat pengguna memintanya berhenti.
+- `test/stats.test.cjs` menjalankan aplikasi sungguhan di jsdom (bukan hanya modul): migrasi dari data v1, tombol favorit (`#games [data-fav]` — tombolnya saudara `.gamecard-main`, bukan anak `[data-game]`), main sampai selesai, lalu kartu statistik di beranda.
+
+## Langkah berikut — Tahap 10
+Tahap akhir: sapu semua suite sekali lagi, audit privasi (tidak ada kunci jawaban / PIN / data pribadi yang bocor ke DOM atau storage lawan), cek responsif 360 px & lanskap, rapi-rapi dokumentasi (README + PROGRESS) dan tulis panduan playtest manual untuk 31 game.
