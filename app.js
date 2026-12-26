@@ -88,9 +88,12 @@
   }
 
   function onLocalChange() {
-    handoff = null;
     const prev = lastSnap;
     syncFromLocal();
+    const tgt = localTarget();
+    // Plugin: papan gambar & urutan pilihan sering butuh aksi beruntun dari pemain yang sama.
+    // Fase lain tetap minta serah perangkat setiap pergantian fase.
+    handoff = (handoff !== null && prev && prev.phase === 'plugin' && local.s.phase === 'plugin' && tgt.p === handoff) ? handoff : null;
     const now = snapLocal();
     lastSnap = now;
     if (prev) { try { fxAfter(prev, now); } catch (e) {} }
@@ -716,6 +719,53 @@
       question: question,
       note: note,
       choiceList: choiceList,
+      // Alat bangun DOM untuk adapter dengan mekanik sendiri (ranking, papan
+      // gambar, input teks). Semua lewat textContent — tidak ada innerHTML.
+      el: (tag, cls, text) => {
+        const n = D.createElement(tag);
+        if (cls) n.className = cls;
+        if (text != null) n.textContent = String(text);
+        return n;
+      },
+      btn: (label, cls, fn) => {
+        const b = D.createElement('button');
+        b.type = 'button'; b.className = cls || 'choice'; b.textContent = label;
+        b.addEventListener('click', fn);
+        return b;
+      },
+      row: cls => {
+        const r = D.createElement('div'); r.className = cls || 'choices';
+        body.appendChild(r);
+        return r;
+      },
+      // Satu kolom input teks + tombol kirim. Dipakai permainan mengetik
+      // (rantai kata, word battle, tebak gambar, 20 pertanyaan).
+      textInput: (opts, onSend) => {
+        const o = opts || {};
+        const inp = D.createElement('input');
+        inp.type = 'text'; inp.className = 'answer';
+        inp.maxLength = o.maxLength || 40;
+        inp.placeholder = o.placeholder || 'Tulis di sini';
+        inp.autocomplete = 'off';
+        inp.setAttribute('aria-label', o.label || inp.placeholder);
+        if (o.upper) inp.style.textTransform = 'uppercase';
+        body.appendChild(inp);
+        const wrap = D.createElement('div'); wrap.className = 'choices';
+        const b = D.createElement('button');
+        b.type = 'button'; b.className = 'choice'; b.textContent = o.sendLabel || 'Kirim';
+        let sent = false;
+        const send = () => {
+          if (sent) return;
+          sent = true;
+          const r = onSend(inp.value);
+          if (r && r.ok === false) { sent = false; inp.focus(); }
+        };
+        b.addEventListener('click', send);
+        inp.addEventListener('keydown', e => { if (e.key === 'Enter') { e.preventDefault(); send(); } });
+        wrap.appendChild(b); body.appendChild(wrap);
+        inp.focus();
+        return inp;
+      },
       // papan kartu (memory)
       memoryGrid: (v, c) => {
         const grid = D.createElement('div'); grid.className = 'memgrid';
@@ -877,6 +927,11 @@
 
   function localTarget() {
     const s = local.s, ph = s.phase;
+    if (ph === 'plugin') {
+      const pl = s.plugin;
+      const t = pl && typeof pl.target === 'function' ? pl.target(s.pstate) : null;
+      return t && typeof t.p === 'number' ? t : { p: 0, hand: false };
+    }
     if (ph === 'quizAnswer') return { p: s.turn, hand: true };
     if (ph === 'quizGuess') return { p: 1 - s.turn, hand: true };
     if (ph === 'quizReveal') return { p: 1 - s.turn, hand: false };

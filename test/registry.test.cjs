@@ -1,12 +1,14 @@
-// Tes Tahap 4: registry modular + adapter engine untuk 9 game lama.
+// Tes Tahap 4: registry modular + adapter engine untuk sembilan game kartu + sepuluh game kreatif.
 // Jalankan: NODE_PATH=<node_modules jsdom> node test/registry.test.cjs
 const { boot, stopServer } = require('./helpers.cjs');
 let pass = 0, fail = 0;
 const failures = [];
 const ok = (c, m) => { if (c) { pass++; } else { fail++; failures.push(m); console.log('FAIL', m); } };
 const setProfile = (t, n1, n2) => { t.$('p1').value = n1; t.$('p2').value = n2; t.$('start').click(); };
-const GAMES = ['truth', 'rather', 'quiz', 'this', 'likely', 'memory', 'story', 'mission', 'spicy'];
-const KIND = { truth: 'choices', rather: 'choices', quiz: 'quiz', this: 'choices', likely: 'choices', memory: 'memory', story: 'choices', mission: 'choices', spicy: 'choices' };
+const GAMES = ['truth', 'rather', 'quiz', 'this', 'likely', 'memory', 'story', 'mission', 'spicy',
+  'talk', 'ranking', 'taboo', 'q20', 'speed', 'wordchain', 'wordbattle', 'emoji', 'draw', 'photo'];
+const KIND = { truth: 'choices', rather: 'choices', quiz: 'quiz', this: 'choices', likely: 'choices', memory: 'memory', story: 'choices', mission: 'choices', spicy: 'choices',
+  talk: 'choices', ranking: 'choices', taboo: 'choices', q20: 'typing', speed: 'typing', wordchain: 'typing', wordbattle: 'typing', emoji: 'choices', draw: 'board', photo: 'hunt' };
 
 (async () => {
   let live = [];
@@ -22,9 +24,9 @@ const KIND = { truth: 'choices', rather: 'choices', quiz: 'quiz', this: 'choices
     const t = await track();
     const R = t.window.DUA_REGISTRY;
     ok(!!R, 'registry: DUA_REGISTRY tersedia');
-    ok(R.size() === 9, 'registry: 9 adapter terdaftar, dapat ' + R.size());
+    ok(R.size() === 19, 'registry: 19 adapter terdaftar, dapat ' + R.size());
     const ids = R.list().map(a => a.id).sort().join(',');
-    ok(ids === GAMES.slice().sort().join(','), 'registry: id adapter = 9 game lama: ' + ids);
+    ok(ids === GAMES.slice().sort().join(','), 'registry: id adapter = 19 game: ' + ids);
     const cards = [...t.document.querySelectorAll('#games [data-game]')].map(b => b.getAttribute('data-game')).sort().join(',');
     ok(ids === cards, 'registry: setiap kartu katalog punya adapter');
     ok(R.has('truth') && !R.has('nope'), 'registry: has() benar');

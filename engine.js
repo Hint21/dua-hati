@@ -8,6 +8,12 @@
   const content = () => W.DUA_CONTENT || {};
   const games = () => W.DUA_GAMES || {};
   const themeIds = () => (W.DUA_THEMES || []).map(t => t.id);
+  // Game dengan aturan sendiri (Tahap 5+) mendaftar di DUA_PLUGINS. Engine lama
+  // tidak berubah: fase 'plugin' hanya diteruskan ke aturan yang mendaftar.
+  const pluginFor = key => {
+    const P = W.DUA_PLUGINS;
+    return P && typeof P.get === 'function' ? P.get(key) : null;
+  };
   const name = (v, d) => String(v == null ? '' : v).trim().slice(0, NAME_MAX) || d;
 
   const shuffle = (arr, rng) => {
@@ -75,6 +81,7 @@
       rounds: typeof opts.rounds === 'number' && isFinite(opts.rounds) ? opts.rounds : 0,
       hist: Array.isArray(opts.hist) ? opts.hist.slice(0, 10).map(String) : [],
       phase: 'menu', picks: [null, null], secret: '', card: '', mem: null, forced: '', result: '',
+      plugin: null, pstate: null, pctx: null,
     };
 
     const currentCard = () => s.forced || s.card;
@@ -86,6 +93,7 @@
     function toMenu() {
       s.phase = 'menu'; s.game = null; s.deck = []; s.i = 0; s.turn = 0; s.got = [0, 0];
       s.picks = [null, null]; s.secret = ''; s.card = ''; s.mem = null; s.result = '';
+      s.plugin = null; s.pstate = null; s.pctx = null;
     }
 
     function startCard() {
@@ -96,8 +104,10 @@
       s.phase = g === 'quiz' ? 'quizAnswer' : (g === 'rather' || g === 'this' || g === 'likely') ? 'pick' : 'prompt';
     }
 
-    function end() {
-      const res = s.got[0] === s.got[1] ? 'Seri, kalian kompak!' : s.names[s.got[0] > s.got[1] ? 0 : 1] + ' menang!';
+    function end(override) {
+      const res = typeof override === 'string' && override.trim()
+        ? override.trim()
+        : s.got[0] === s.got[1] ? 'Seri, kalian kompak!' : s.names[s.got[0] > s.got[1] ? 0 : 1] + ' menang!';
       s.result = res;
       const meta = games()[s.game];
       const title = meta ? meta.title : s.game;
@@ -114,9 +124,37 @@
       startCard();
     }
 
+    // Konteks yang dibagikan ke aturan plugin. Semua perubahan skor lewat sini
+    // supaya s.got, s.scores, dan s.rounds tetap konsisten dengan layar hasil.
+    function pluginCtx() {
+      return {
+        rng: rng,
+        timeout: timeout,
+        names: () => s.names.slice(),
+        theme: () => s.theme,
+        lvl: () => s.lvl,
+        arcade: W.DUA_ARCADE || {},
+        content: content(),
+        addPoint: (p, n) => { const k = n == null ? 1 : n; s.got[p] += k; s.scores[p] += k; },
+        addRound: () => { s.rounds++; },
+        finish: text => { end(text); },
+        changed: () => { if (onChange) onChange(); }
+      };
+    }
+
     function startGame(key) {
       s.game = key; s.i = 0; s.turn = 0; s.got = [0, 0];
       s.picks = [null, null]; s.secret = ''; s.card = ''; s.result = '';
+      const pl = pluginFor(key);
+      if (pl) {
+        s.deck = []; s.mem = null; s.forced = '';
+        s.plugin = pl;
+        s.pctx = pluginCtx();
+        s.pstate = pl.init(s.pctx);
+        s.phase = 'plugin';
+        return;
+      }
+      s.plugin = null; s.pstate = null; s.pctx = null;
       if (key === 'memory') {
         const vals = buildMem(s.theme, rng);
         s.deck = [];
@@ -167,6 +205,13 @@
           return OK;
         }
         s.names[1] = name(value, 'Pemain 2');
+        return OK;
+      }
+
+      if (s.phase === 'plugin') {
+        if (!s.plugin || !s.pstate) return fail('permainan belum siap');
+        const r = s.plugin.handle(s.pstate, p, action, value, s.pctx);
+        if (r && r.ok === false) return fail(r.error || 'aksi tidak tersedia');
         return OK;
       }
 
@@ -277,6 +322,16 @@
         names: s.names.slice(), scores: s.scores.slice(), rounds: s.rounds, hist: s.hist.slice(),
         theme: s.theme, lvl: s.lvl, turn: s.turn, turnTag: '', progress: '', result: '',
       };
+
+      // Fase plugin: tampilan sepenuhnya disusun aturan permainan. Engine hanya
+      // menambal identitas sesi supaya adapter tidak perlu menyentuh state inti.
+      if (s.phase === 'plugin' && s.plugin && typeof s.plugin.view === 'function') {
+        const part = s.plugin.view(s.pstate, p, s.pctx) || {};
+        Object.keys(part).forEach(k => { if (part[k] !== undefined) v[k] = part[k]; });
+        if (v.wait && !v.prompt) v.prompt = v.wait;
+        return v;
+      }
+
       const set = (kind, choices) => { v.kind = kind; v.waiting = false; v.choices = choices || []; };
 
       if (s.phase === 'end') { v.progress = 'Selesai'; v.turnTag = 'Selesai'; }

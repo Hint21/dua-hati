@@ -20,4 +20,16 @@ window.DUA_GAMES = {
   mission: { title: 'Couple Mission', emoji: '🎯', desc: 'Misi kecil untuk dilakukan berdua, dekat maupun jauh.' },
   spicy: { title: 'Flirty Mix', emoji: '🌶️', desc: 'Gombalan dan tantangan ringan, tetap sopan dan nyaman.' },
   story: { title: 'Cerita Berdua', emoji: '🗣️', desc: 'Topik cerita untuk diceritakan bergantian. Poin untuk yang bercerita.' },
+
+  // --- Gelombang kreatif (Tahap 5) ---
+  talk: { title: 'Topik Obrolan', emoji: '💭', desc: 'Satu topik, dua jawaban, plus satu pertanyaan lanjutan.' },
+  ranking: { title: 'Blind Ranking', emoji: '🔢', desc: 'Urutkan lima hal tanpa melihat urutan pasangan, lalu cocokkan.' },
+  taboo: { title: 'Taboo Berdua', emoji: '🚫', desc: 'Jelaskan kata tanpa menyebut tiga kata terlarang.' },
+  q20: { title: '20 Pertanyaan', emoji: '❓', desc: 'Tebak rahasia pasangan dengan pertanyaan ya-tidak, maksimal 20 kali.' },
+  speed: { title: 'Kecepatan Kategori', emoji: '⚡', desc: 'Satu huruf, satu kategori. Tulis secepat yang kamu bisa.' },
+  wordchain: { title: 'Rantai Kata', emoji: '🔗', desc: 'Sambung kata dari huruf terakhir. Berhenti, kalah.' },
+  wordbattle: { title: 'Word Battle', emoji: '🔤', desc: 'Huruf diacak, siapa cepat menebak kata aslinya.' },
+  emoji: { title: 'Tebak Emoji', emoji: '😼', desc: 'Deretan emoji, satu frasa. Pilih jawaban paling masuk akal.' },
+  draw: { title: 'Gambar & Tebak', emoji: '🎨', desc: 'Gambar pakai kotak-kotak, pasangan menebak tanpa melihat kata.' },
+  photo: { title: 'Photo Hunt', emoji: '🔍', desc: 'Cari benda di sekitar kalian, tunjukkan, lalu tandai.' },
 };

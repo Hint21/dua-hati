@@ -12,7 +12,10 @@ const FILES = ['content/themes.js', 'content/manis.js', 'content/kenalan.js', 'c
 for (const f of FILES) vm.runInContext(fs.readFileSync(path.join(ROOT, f), 'utf8'), sb, { filename: f });
 
 const E = sb.DuaEngine, CONTENT = sb.DUA_CONTENT, THEMES = sb.DUA_THEMES.map(t => t.id);
-const GAMES = Object.keys(sb.DUA_GAMES);
+// Sweep mesin kartu (fase prompt/quiz/pick/mem). 10 game plugin kreatif
+// diuji terpisah di test/games.creative.test.cjs karena punya fase sendiri.
+const CARD_IDS = ['quiz', 'truth', 'rather', 'this', 'likely', 'memory', 'mission', 'spicy', 'story'];
+const GAMES = Object.keys(sb.DUA_GAMES).filter(id => CARD_IDS.indexOf(id) !== -1);
 const DEAL = E.DEAL;
 
 let pass = 0, fail = 0;

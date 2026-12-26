@@ -12,7 +12,8 @@ function ok(cond, msg) { if (cond) pass++; else { fail++; failures.push(msg); } 
 
 const THEME_IDS = ['mix', 'manis', 'kenalan', 'deep', 'kenangan', 'masadepan', 'lucu', 'romantis', 'harian'];
 const CONTENT_IDS = THEME_IDS.slice(1);
-const GAME_IDS = ['quiz', 'truth', 'rather', 'this', 'likely', 'memory', 'mission', 'spicy', 'story'];
+const GAME_IDS = ['quiz', 'truth', 'rather', 'this', 'likely', 'memory', 'mission', 'spicy', 'story',
+  'talk', 'ranking', 'taboo', 'q20', 'speed', 'wordchain', 'wordbattle', 'emoji', 'draw', 'photo'];
 const SIZES = { quiz: [8, 4], truth: [10, 5], rather: [8, 4], this: [8, 4], likely: [8, 4], mission: [8, 4], spicy: [6, 4], story: [10, 4] };
 
 // 1. themes & games metadata
@@ -22,8 +23,14 @@ const games = sandbox.DUA_GAMES || {};
 ok(themes.length === 9, 'DUA_THEMES berisi 9 tema (ada ' + themes.length + ')');
 ok(themes.map(t => t.id).join(',') === THEME_IDS.join(','), 'urutan id tema benar: ' + themes.map(t => t.id).join(','));
 ok(themes.every(t => t.name && t.emoji && t.desc), 'setiap tema punya name, emoji, desc');
-ok(Object.keys(games).join(',') === GAME_IDS.join(','), 'DUA_GAMES berisi 9 game berurutan (ada ' + Object.keys(games).join(',') + ')');
+ok(Object.keys(games).join(',') === GAME_IDS.join(','), 'DUA_GAMES berisi 19 game berurutan (ada ' + Object.keys(games).join(',') + ')');
 ok(GAME_IDS.every(g => games[g] && games[g].title && games[g].emoji && games[g].desc), 'setiap game punya title, emoji, desc');
+const NEW_IDS = ['talk', 'ranking', 'taboo', 'q20', 'speed', 'wordchain', 'wordbattle', 'emoji', 'draw', 'photo'];
+try { load('assets/catalog-meta.js'); } catch (e) { ok(false, 'assets/catalog-meta.js bisa dimuat: ' + e.message); }
+const META = (sandbox.DUA_CATALOG || {}).META || {};
+ok(GAME_IDS.every(g => META[g]), 'catalog-meta punya entri untuk 19 game');
+ok(NEW_IDS.every(g => META[g] && META[g].cat === 'kreatif'), '10 game baru berkategori kreatif di katalog');
+ok(Object.keys(games).length === 19, 'katalog berisi 19 game (ada ' + Object.keys(games).length + ')');
 
 // 2. content files per theme
 let totalCards = 0;

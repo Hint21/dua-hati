@@ -646,3 +646,84 @@
 @media (prefers-reduced-motion: reduce) {
   .state-box .spinner { animation: none; }
 }
+
+/* ---------- Permainan arcade gelombang 1 (Tahap 5) ---------- */
+
+/* Blind Ranking: daftar tekan berurutan */
+.ranklist { display: grid; gap: var(--sp-2); width: 100%; max-width: 420px; }
+.rank-item {
+  display: block; width: 100%; min-height: 44px; text-align: left;
+  padding: var(--sp-3) var(--sp-4); border-radius: var(--r-md);
+  border: 1px solid var(--c-border); background: var(--c-surface);
+  color: var(--c-text); font: inherit; cursor: pointer;
+}
+.rank-item:hover { border-color: var(--c-border-strong); }
+.rank-item.on { border-color: var(--c-primary); background: var(--c-primary-soft); font-weight: 600; }
+.rank-reveal { display: grid; grid-template-columns: 1fr 1fr; gap: var(--sp-3); width: 100%; max-width: 460px; }
+.rank-col { display: grid; gap: 4px; align-content: start; font-size: var(--fs-sm); }
+.rank-col b { font-family: var(--font-display); }
+.rank-line { color: var(--c-text-muted); }
+
+/* Taboo: kartu kata + kata terlarang */
+.clue-card {
+  display: grid; gap: var(--sp-3); justify-items: center;
+  padding: var(--sp-5) var(--sp-4); border-radius: var(--r-lg);
+  border: 1px solid var(--c-border); background: var(--c-surface);
+  width: 100%; max-width: 380px;
+}
+.clue-word { font-family: var(--font-display); font-size: var(--fs-xl); color: var(--c-primary-strong); text-align: center; }
+.forbidden { display: flex; flex-wrap: wrap; gap: var(--sp-2); justify-content: center; }
+.forbid-chip {
+  padding: 4px 10px; border-radius: 999px; font-size: var(--fs-sm);
+  background: var(--c-danger-soft); color: var(--c-danger); text-decoration: line-through;
+}
+
+/* Daftar jawaban dua pemain (kecepatan, word battle, emoji) */
+.answer-list { display: grid; gap: var(--sp-2); width: 100%; max-width: 420px; }
+.answer-line {
+  display: flex; align-items: center; gap: var(--sp-2);
+  padding: var(--sp-2) var(--sp-3); border-radius: var(--r-md);
+  border: 1px solid var(--c-border); background: var(--c-surface); font-size: var(--fs-sm);
+}
+.answer-line.ok { border-color: var(--c-success); background: var(--c-success-soft); }
+.answer-line.bad { border-color: var(--c-border); opacity: .8; }
+.answer-line .mark { margin-left: auto; font-weight: 700; }
+.answer-line.ok .mark { color: var(--c-success); }
+.answer-line.bad .mark { color: var(--c-danger); }
+
+/* Rantai kata */
+.chain-strip { display: flex; flex-wrap: wrap; gap: 4px; align-items: center; justify-content: center; max-width: 420px; }
+.chain-word {
+  padding: 4px 10px; border-radius: 999px; font-size: var(--fs-sm);
+  background: var(--c-surface); border: 1px solid var(--c-border);
+}
+.chain-word.last { border-color: var(--c-primary); background: var(--c-primary-soft); font-weight: 600; }
+.chain-arrow { color: var(--c-text-faint); font-size: var(--fs-xs); }
+.quiet-row { display: flex; justify-content: center; margin-top: var(--sp-3); }
+
+/* Papan gambar 12x12 */
+.paint-grid {
+  display: grid; grid-template-columns: repeat(12, 1fr); gap: 2px;
+  width: min(100%, 336px); aspect-ratio: 1 / 1;
+  padding: 6px; border-radius: var(--r-md);
+  background: var(--c-board-dark); border: 1px solid var(--c-border);
+}
+.paint-cell {
+  border: 0; border-radius: 2px; padding: 0; cursor: pointer;
+  background: var(--c-board-light); min-height: 0;
+}
+.paint-cell.on { background: var(--c-board-ink); }
+.paint-cell:focus-visible { outline: 2px solid var(--c-primary); outline-offset: -1px; }
+.draw-tools { display: flex; gap: var(--sp-2); flex-wrap: wrap; justify-content: center; margin-top: var(--sp-3); }
+
+/* Photo hunt */
+.hunt-list { display: grid; gap: var(--sp-2); width: 100%; max-width: 420px; }
+.hunt-item {
+  display: block; width: 100%; min-height: 44px; text-align: left;
+  padding: var(--sp-2) var(--sp-3); border-radius: var(--r-md);
+  border: 1px solid var(--c-border); background: var(--c-surface);
+  color: var(--c-text); font: inherit; cursor: pointer;
+}
+.hunt-item.on { border-color: var(--c-success); background: var(--c-success-soft); }
+.hunt-tools { display: flex; justify-content: center; margin-top: var(--sp-3); }
+
