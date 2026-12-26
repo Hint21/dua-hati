@@ -5,8 +5,15 @@
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <meta name="theme-color" content="#24182f">
 <meta name="description" content="Dua Hati — game kecil untuk dimainkan berdua, di satu perangkat atau online dari HP masing-masing.">
-<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Ctext y='.9em' font-size='90'%3E%F0%9F%92%95%3C/text%3E%3C/svg%3E">
 <title>DUA HATI — Couple Game</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Ctext y='.9em' font-size='90'%3E%F0%9F%92%95%3C/text%3E%3C/svg%3E">
+<link rel="apple-touch-icon" href="assets/brand/mark.svg">
+<!-- Design system ROMANTIC ARCADE CLUB — dimuat sebelum <style> inline supaya
+     aturan lama tetap menang selama migrasi bertahap (inline dirapikan di Tahap 3). -->
+<link rel="stylesheet" href="assets/css/tokens.css">
+<link rel="stylesheet" href="assets/css/app.css">
+<link rel="stylesheet" href="assets/css/catalog.css">
+<link rel="stylesheet" href="assets/css/games.css">
 <style>
 :root{--bg:#fff8f7;--ink:#302332;--muted:#806f7e;--pink:#ff729b;--pink2:#ffdce6;--purple:#8b78d7;--line:#f0dce5;--card:#fff;--dark:#25192f;--good:#438c72}
 *{box-sizing:border-box}body{margin:0;background:radial-gradient(circle at 8% 4%,#ffe2eb 0,transparent 28%),radial-gradient(circle at 95% 90%,#e8e2ff 0,transparent 30%),var(--bg);font-family:Inter,ui-rounded,"Segoe UI",system-ui,sans-serif;color:var(--ink);min-height:100vh}
@@ -156,6 +163,7 @@ html.dark .footer{color:#8d7c97}
 <div class="overlay hidden" id="ownerModal"><div class="modal" role="dialog" aria-modal="true" aria-label="Area rahasia"><div class="chip">OWNER ACCESS</div><h2>Area rahasia 🤫</h2><p class="muted">Masukkan PIN pemilik untuk membuka kontrol rahasia.</p><input id="pin" type="password" inputmode="numeric" autocomplete="off" aria-label="PIN pemilik" placeholder="Kode"><button class="btn primary" type="button" id="unlock" style="width:100%">Buka akses</button><button class="btn quiet small" type="button" id="closeOwner" style="margin-top:8px">Tutup</button></div></div>
 <div class="overlay hidden" id="ownerPanel"><div class="modal" role="dialog" aria-modal="true" aria-label="Kontrol rahasia"><div class="chip">OWNER MODE ACTIVE</div><h2>Kontrol rahasia</h2><p class="muted">Kontrol ini hanya memengaruhi skor pada perangkat ini.</p><div class="field"><label for="ownerPlayer">Tambahkan poin ke pemain</label><select id="ownerPlayer" style="width:100%;padding:12px;border:1px solid var(--line);border-radius:12px;background:#fff;color:var(--ink)"><option value="0">Pemain 1</option><option value="1">Pemain 2</option></select></div><div class="field" style="margin-top:12px"><label for="ownerPoints">Jumlah poin</label><input id="ownerPoints" type="number" value="5"></div><button class="btn primary" type="button" id="addPoints" style="width:100%;margin-top:12px">Terapkan poin</button><div class="field" style="margin-top:14px"><label for="force">Kartu eksklusif berikutnya</label><input id="force" maxlength="160" autocomplete="off"></div><button class="btn secondary" type="button" id="reset">Reset hasil</button> <button class="btn quiet small" type="button" id="closePanel" style="margin-top:10px">Tutup</button></div></div>
 <div class="overlay hidden" id="connModal"><div class="modal" role="dialog" aria-modal="true" aria-label="Status koneksi"><div class="chip">KONEKSI ONLINE</div><h2 id="connTitle">Koneksi terputus</h2><p class="muted" id="connMsg"></p><button class="btn primary" type="button" id="retryConn" style="width:100%">Coba Sambung Ulang</button><button class="btn quiet small" type="button" id="leaveConn" style="margin-top:8px">Keluar</button></div></div>
+<script src="assets/art.js"></script>
 <script src="content/themes.js"></script>
 <script src="content/manis.js"></script>
 <script src="content/kenalan.js"></script>

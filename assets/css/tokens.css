@@ -1,0 +1,170 @@
+/* ==========================================================================
+   DUA HATI — Design tokens (satu-satunya sumber kebenaran untuk nilai visual)
+   Konsep: ROMANTIC ARCADE CLUB. Tanpa font/CDN eksternal, hanya system stack.
+   Light & dark memakai nama token yang sama; tema hanya menukar nilainya.
+   ========================================================================== */
+
+:root {
+  /* ---------- Warna: merek ---------- */
+  --c-primary: #E85D86;
+  --c-primary-strong: #D14A72;
+  --c-primary-soft: #FFE0E9;
+  --c-secondary: #8170C9;
+  --c-secondary-soft: #EEE9FF;
+
+  /* ---------- Warna: permukaan ---------- */
+  --c-bg: #FFF8F7;
+  --c-surface: #FFFFFF;
+  --c-surface-2: #FFF3F5;
+  --c-surface-3: #FBECF1;
+
+  /* ---------- Warna: teks ---------- */
+  --c-text: #302332;
+  --c-text-muted: #867785;
+  --c-text-faint: #A795A3;
+
+  /* ---------- Warna: garis & status ---------- */
+  --c-border: #F0DCE5;
+  --c-border-strong: #E4C6D3;
+  --c-success: #3E9679;
+  --c-success-soft: #E4F4EE;
+  --c-warning: #E7A54B;
+  --c-warning-soft: #FDF1DE;
+  --c-danger: #D85F68;
+  --c-danger-soft: #FCE9EA;
+
+  /* ---------- Warna: khusus papan ---------- */
+  --c-board-ink: #3C2C3F;
+  --c-board-light: #FFF7F9;
+  --c-board-dark: #F3DEE6;
+  --c-pink-piece: #E85D86;
+  --c-purple-piece: #8170C9;
+
+  /* ---------- Tipografi ---------- */
+  --font-body: "Segoe UI", ui-rounded, "Nunito", "Trebuchet MS", system-ui, -apple-system, sans-serif;
+  --font-display: ui-rounded, "Avenir Next", "Segoe UI", "Trebuchet MS", system-ui, sans-serif;
+
+  --fs-2xs: 11px;
+  --fs-xs: 12px;
+  --fs-sm: 13px;
+  --fs-md: 15px;
+  --fs-lg: 17px;
+  --fs-xl: 21px;
+  --fs-2xl: 26px;
+  --fs-3xl: clamp(30px, 6vw, 42px);
+  --fs-hero: clamp(30px, 7vw, 46px);
+
+  --lh-tight: 1.15;
+  --lh-snug: 1.35;
+  --lh-body: 1.6;
+
+  --fw-regular: 400;
+  --fw-medium: 600;
+  --fw-bold: 750;
+  --fw-black: 900;
+
+  /* ---------- Spacing (kelipatan 4/8) ---------- */
+  --sp-1: 4px;
+  --sp-2: 8px;
+  --sp-3: 12px;
+  --sp-4: 16px;
+  --sp-5: 20px;
+  --sp-6: 24px;
+  --sp-7: 32px;
+  --sp-8: 40px;
+  --sp-9: 48px;
+  --sp-10: 64px;
+
+  /* ---------- Radius ---------- */
+  --r-sm: 8px;
+  --r-md: 12px;
+  --r-lg: 16px;
+  --r-card: 20px;
+  --r-xl: 24px;
+  --r-pill: 999px;
+
+  /* ---------- Shadow lembut ---------- */
+  --sh-1: 0 1px 2px rgba(60, 34, 48, .05);
+  --sh-2: 0 4px 14px rgba(60, 34, 48, .07);
+  --sh-3: 0 10px 30px rgba(60, 34, 48, .10);
+  --sh-4: 0 18px 50px rgba(60, 34, 48, .16);
+  --sh-focus: 0 0 0 3px rgba(129, 112, 201, .38);
+
+  /* ---------- Gerak ---------- */
+  --t-fast: 120ms;
+  --t-base: 180ms;
+  --t-slow: 240ms;
+  --t-scene: 300ms;
+  --ease-out: cubic-bezier(.2, .8, .3, 1);
+  --ease-pop: cubic-bezier(.2, 1.4, .4, 1);
+
+  /* ---------- Kontrol ---------- */
+  --ctl-h: 44px;
+  --ctl-h-lg: 50px;
+  --ctl-h-sm: 36px;
+  --touch-min: 44px;
+  --page-max: 1080px;
+  --page-pad: 16px;
+
+  /* ---------- Z-index ---------- */
+  --z-board: 1;
+  --z-sticky: 20;
+  --z-overlay: 40;
+  --z-modal: 50;
+  --z-fx: 60;
+  --z-toast: 70;
+
+  /* ---------- Gradien aksen (dipakai hemat: hero & kartu unggulan) ---------- */
+  --grad-hero: radial-gradient(circle at 12% 0%, #FFE3EC 0, transparent 46%),
+               radial-gradient(circle at 92% 88%, #E9E3FF 0, transparent 50%),
+               linear-gradient(180deg, #FFF9F8 0%, #FFF3F6 100%);
+  --grad-primary: linear-gradient(135deg, var(--c-primary) 0%, #F084A6 100%);
+}
+
+/* ---------- Dark mode: token yang sama, nilai berbeda ---------- */
+html.dark {
+  --c-primary: #FF82A6;
+  --c-primary-strong: #FF9DBA;
+  --c-primary-soft: #3D2230;
+  --c-secondary: #AA9AE9;
+  --c-secondary-soft: #2B2547;
+
+  --c-bg: #19141F;
+  --c-surface: #251D2C;
+  --c-surface-2: #2B2233;
+  --c-surface-3: #302638;
+
+  --c-text: #FFF6FA;
+  --c-text-muted: #B6A8BA;
+  --c-text-faint: #8D7C96;
+
+  --c-border: #49394D;
+  --c-border-strong: #5B4760;
+  --c-success: #57BE9C;
+  --c-success-soft: #1F3A31;
+  --c-warning: #F0B565;
+  --c-warning-soft: #3A2E1C;
+  --c-danger: #F07C84;
+  --c-danger-soft: #3D2226;
+
+  --c-board-ink: #FFF6FA;
+  --c-board-light: #2E2436;
+  --c-board-dark: #3A2E43;
+  --c-pink-piece: #FF82A6;
+  --c-purple-piece: #AA9AE9;
+
+  --sh-1: 0 1px 2px rgba(0, 0, 0, .35);
+  --sh-2: 0 4px 14px rgba(0, 0, 0, .38);
+  --sh-3: 0 10px 30px rgba(0, 0, 0, .45);
+  --sh-4: 0 18px 50px rgba(0, 0, 0, .55);
+  --sh-focus: 0 0 0 3px rgba(170, 154, 233, .45);
+
+  --grad-hero: radial-gradient(circle at 12% 0%, #3A2030 0, transparent 46%),
+               radial-gradient(circle at 92% 88%, #241F44 0, transparent 50%),
+               linear-gradient(180deg, #1B1622 0%, #221A29 100%);
+  --grad-primary: linear-gradient(135deg, #FF82A6 0%, #E86C93 100%);
+}
+
+@media (min-width: 720px) {
+  :root { --page-pad: 24px; }
+}
