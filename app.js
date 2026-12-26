@@ -7,41 +7,31 @@
   const PIN_HASH = '3935a4a71298cb867de6e1785cf837319a7b2ab791cca82daf93af81637a8c2b';
 
   // ---------- penyimpanan lokal ----------
-  const S = { names: ['Pemain 1', 'Pemain 2'], scores: [0, 0], rounds: 0, hist: [], anniv: '', lvl: 'ringan', theme: 'mix', myname: '', muted: false, dark: false, timer: false, badges: [], played: {} };
-  try {
-    const raw = JSON.parse(W.localStorage.getItem('duahati') || '{}');
-    if (raw && typeof raw === 'object') Object.assign(S, raw);
-  } catch (e) { /* data rusak: pakai bawaan */ }
-  if (!Array.isArray(S.names) || S.names.length !== 2) S.names = ['Pemain 1', 'Pemain 2'];
-  S.names = [0, 1].map(p => String(S.names[p] == null ? '' : S.names[p]).slice(0, 18) || 'Pemain ' + (p + 1));
-  if (!Array.isArray(S.scores) || S.scores.length !== 2) S.scores = [0, 0];
-  S.scores = [0, 1].map(p => (typeof S.scores[p] === 'number' && isFinite(S.scores[p])) ? S.scores[p] : 0);
-  S.rounds = (typeof S.rounds === 'number' && isFinite(S.rounds)) ? S.rounds : 0;
-  S.hist = Array.isArray(S.hist) ? S.hist.slice(0, 10).map(String) : [];
-  S.anniv = typeof S.anniv === 'string' ? S.anniv : '';
-  S.lvl = S.lvl === 'berani' ? 'berani' : 'ringan';
-  S.theme = THEMES.some(t => t.id === S.theme) ? S.theme : 'mix';
-  S.myname = typeof S.myname === 'string' ? S.myname : '';
-  S.muted = !!S.muted;
-  S.dark = !!S.dark;
-  S.timer = !!S.timer;
-  S.badges = Array.isArray(S.badges) ? S.badges.filter(x => typeof x === 'string').slice(0, 40) : [];
-  const cleanPlayed = {};
-  if (S.played && typeof S.played === 'object' && !Array.isArray(S.played)) {
-    Object.keys(S.played).slice(0, 60).forEach(k => {
-      const n = parseInt(S.played[k], 10) || 0;
-      if (n > 0) cleanPlayed[String(k).slice(0, 40)] = n;
-    });
-  }
-  S.played = cleanPlayed;
+  // Semua aturan baca/tulis ada di assets/store.js (berversi, bisa diuji
+  // tanpa DOM). Data lama v0/v1 dinaikkan ke v2 di sana; field aneh dibuang.
+  const STORE = W.DuaStore;
+  const S = STORE
+    ? STORE.parse(W.localStorage.getItem(STORE.KEY), { themes: THEMES.map(t => t.id) })
+    : { names: ['Pemain 1', 'Pemain 2'], scores: [0, 0], rounds: 0, hist: [], log: [], anniv: '', lvl: 'ringan', theme: 'mix', myname: '', muted: false, dark: false, timer: false, badges: [], played: {}, fav: [], stat: { sesi: 0, menang: [0, 0], seri: 0, koop: 0 } };
 
   // FX (konfeti, suara, getaran) — aman kalau fx.js tidak termuat
   const FX = W.DuaFx || { sound() {}, vibrate() {}, confetti() {}, hearts() {}, floatEmoji() {}, celebrate() {}, setMuted() {}, isMuted() { return false; } };
   FX.setMuted(S.muted);
   D.documentElement.classList.toggle('dark', !!S.dark);
 
+  // Hormati preferensi sistem: tanpa konfeti kalau pengguna minta gerak minim.
+  const REDUCE = (function () {
+    try {
+      const m = W.matchMedia && W.matchMedia('(prefers-reduced-motion: reduce)');
+      return !(STORE ? STORE.motionOk(m) : !(m && m.matches));
+    } catch (e) { return false; }
+  })();
+  function confetti(n) { if (!REDUCE) { try { FX.confetti(n); } catch (e) {} } }
+
   function save() {
-    try { W.localStorage.setItem('duahati', JSON.stringify(S)); }
+    try {
+      W.localStorage.setItem(STORE ? STORE.KEY : 'duahati', STORE ? STORE.serialize(S) : JSON.stringify(S));
+    }
     catch (e) { toast('Penyimpanan penuh atau diblokir'); }
   }
 
@@ -84,7 +74,7 @@
 
   function snapLocal() {
     const s = local.s;
-    return { phase: s.phase, game: s.game, i: s.i, scores: s.scores.slice(), result: s.result || '' };
+    return { phase: s.phase, game: s.game, i: s.i, scores: s.scores.slice(), got: s.got.slice(), result: s.result || '' };
   }
 
   function onLocalChange() {
@@ -135,7 +125,16 @@
       stopTimer();
       S.played._end = (S.played._end || 0) + 1;
       save();
-      try { FX.celebrate(); } catch (e) {}
+      if (!REDUCE) { try { FX.celebrate(); } catch (e) {} }
+      // Statistik + riwayat terstruktur (Tahap 9).
+      try {
+        const g = now.game && GAMES[now.game] ? GAMES[now.game] : {};
+        if (STORE) STORE.addResult(S, {
+          game: now.game, title: g.title || now.game, got: now.got || now.scores,
+          result: now.result, at: new Date().toISOString().slice(0, 10)
+        });
+      } catch (e) { /* data rusak: statistik dilewati, permainan tetap jalan */ }
+      save();
       checkBadges(); renderBadges();
     }
 
@@ -158,7 +157,7 @@
     if (combo > comboBest) comboBest = combo;
     paintCombo();
     if (combo === 3 || combo === 5) {
-      try { FX.sound('badge'); FX.confetti(26); } catch (e) {}
+      try { FX.sound('badge'); } catch (e) {} confetti(26);
     }
     checkBadges();
   }
@@ -171,21 +170,25 @@
   }
 
   // ---------- lencana ----------
-  const BADGES = [
+  // Daftar lencana dibangun dari katalog (assets/badges.js): 8 lencana
+  // perjalanan + satu lencana per game yang terdaftar.
+  const BADGES = W.DuaBadges ? W.DuaBadges.list(GAMES) : [
     { id: 'first', icon: '🌱', name: 'Langkah Pertama', desc: 'Selesaikan 1 permainan.' },
     { id: 'berani', icon: '🔥', name: 'Mode Berani', desc: 'Selesaikan permainan di level Berani.' },
     { id: 'combo3', icon: '⚡', name: 'Kombo 3x', desc: '3 jawaban benar berturut-turut.' },
     { id: 'combo5', icon: '🌟', name: 'On Fire', desc: '5 jawaban benar berturut-turut.' },
-    { id: 'allgames', icon: '🎮', name: 'Kolektor', desc: 'Mainkan semua 9 permainan.' },
+    { id: 'allgames', icon: '🎮', name: 'Kolektor', desc: 'Mainkan semua permainan yang ada.' },
     { id: 'themes5', icon: '🎭', name: 'Penjelajah', desc: 'Coba 5 tema berbeda.' },
     { id: 'games10', icon: '🏆', name: 'Setia', desc: 'Selesaikan 10 permainan.' },
-    { id: 'endgame', icon: '🎉', name: 'Finisher', desc: 'Selesaikan 3 permainan.' },
+    { id: 'endgame', icon: '🎉', name: 'Finisher', desc: 'Selesaikan 3 permainan.' }
   ];
 
   function markPlayed(theme, game) {
     if (game) S.played[game] = (S.played[game] || 0) + 1;
     if (theme) S.played['theme:' + theme] = 1;
     save();
+    // Lencana per game: cukup sekali main.
+    if (game) unlockBadge('main:' + game);
   }
 
   function unlockBadge(id) {
@@ -194,7 +197,7 @@
     if (!b) return false;
     S.badges.push(id);
     save();
-    try { FX.sound('badge'); FX.confetti(28); } catch (e) {}
+    try { FX.sound('badge'); } catch (e) {} confetti(28);
     toast('🏅 Lencana baru: ' + b.name);
     renderBadges();
     return true;
@@ -263,17 +266,21 @@
     const tag = $('timerTag');
     if (tag) { tag.classList.remove('hidden', 'low'); tag.textContent = '⏱️ 0:30'; }
     timerId = setInterval(() => {
-      // Jeda saat tab tidak terlihat atau dialog menutupi layar: kalau tidak,
-      // kartu bisa ter-skip tanpa sempat dibaca pemain.
-      if (D.hidden || isOverlayOpen()) return;
-      timeLeft -= 1;
+      // Aturan detak ada di assets/store.js (diuji test/stats.test.cjs):
+      // tab tersembunyi / dialog terbuka = waktu berhenti, bukan berkurang,
+      // supaya kartu tidak ter-skip tanpa sempat dibaca.
+      const step = STORE
+        ? STORE.tick({ left: timeLeft, hidden: !!D.hidden, overlay: isOverlayOpen() })
+        : { left: (D.hidden || isOverlayOpen()) ? timeLeft : Math.max(0, timeLeft - 1), kind: 'tick' };
+      if (step.kind === 'idle') return;
+      timeLeft = step.left;
       const cur = $('timerTag');
-      if (cur && timeLeft > 0) {
-        cur.textContent = '⏱️ 0:' + (timeLeft < 10 ? '0' : '') + timeLeft;
-        if (timeLeft <= 10) cur.classList.add('low');
+      if (cur && step.kind !== 'out') {
+        cur.textContent = '⏱️ ' + (STORE ? STORE.fmt(timeLeft) : '0:' + (timeLeft < 10 ? '0' : '') + timeLeft);
+        if (step.kind === 'low') cur.classList.add('low');
         try { FX.sound('tick'); } catch (e) {}
       }
-      if (timeLeft <= 0) {
+      if (step.kind === 'out') {
         stopTimer();
         const st = local.s;
         if (mode === 'local' && st.phase === 'prompt') {
@@ -294,7 +301,7 @@
     const g = gameIds[Math.floor(Math.random() * gameIds.length)];
     const th = THEMES.find(x => x.id === t) || {};
     const gm = GAMES[g] || {};
-    try { FX.sound('start'); FX.confetti(18); } catch (e) {}
+    try { FX.sound('start'); } catch (e) {} confetti(18);
     if (mode === 'online') {
       if (!online || online.role !== 'host') { toast('Host yang bisa mengacak permainan'); return; }
       const c = hostCtx();
@@ -630,6 +637,12 @@
       $('name' + (p + 1) + 'stat').textContent = s.names[p] + ' · poin';
     });
     $('rounds').textContent = s.rounds;
+    // Statistik jangka panjang (Tahap 9): tersimpan di profil, bukan per sesi.
+    const stat = S.stat || { sesi: 0, menang: [0, 0], seri: 0, koop: 0 };
+    if ($('statSesi')) $('statSesi').textContent = stat.sesi || 0;
+    if ($('statMenang')) $('statMenang').textContent = (stat.menang[0] || 0) + ' – ' + (stat.menang[1] || 0);
+    if ($('statSeri')) $('statSeri').textContent = stat.seri || 0;
+    if ($('statKoop')) $('statKoop').textContent = stat.koop || 0;
     $('turnLabel').textContent = turnLabelText(s);
     const hist = $('hist');
     hist.textContent = '';
