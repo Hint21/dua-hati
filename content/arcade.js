@@ -229,6 +229,8 @@
         { t: 'tax', name: 'Dana Bersama', amount: 50 },
         { t: 'prop', name: 'Batu Akik', price: 300, rent: 95 }
       ]
-    }
+    },
+
+    badminton: { setPoin: 11, setMenang: 2, dt: 1 / 60, gravitasi: 34, kecepatanServis: 62 }
   };
 })(typeof window !== 'undefined' ? window : globalThis);

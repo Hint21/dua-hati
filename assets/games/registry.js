@@ -16,7 +16,7 @@
 (function (W) {
   'use strict';
 
-  var KINDS = ['choices', 'quiz', 'memory', 'typing', 'board', 'hunt', 'rank', 'clue', 'move', 'slide'];
+  var KINDS = ['choices', 'quiz', 'memory', 'typing', 'board', 'hunt', 'rank', 'clue', 'move', 'slide', 'arcade'];
   var items = Object.create(null);
   var order = [];
 

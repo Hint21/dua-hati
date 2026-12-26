@@ -151,9 +151,28 @@
       });
     }
 
+    // Game realtime (mis. Badminton) mengirim snapshot maksimal 15 Hz supaya
+    // kanal data tidak banjir; game giliran tetap dikirim seketika.
+    function isRealtime() {
+      try {
+        const s = engine.s;
+        return !!(s && s.plugin && s.plugin.realtime);
+      } catch (e) { return false; }
+    }
+
+    let rtSnap = null;
     function broadcast() {
       if (destroyed) return;
-      if (guest && guestOpen) sendRaw(guest, { t: 'view', view: engine.viewFor(1) });
+      if (!(guest && guestOpen)) return;
+      const view = engine.viewFor(1);
+      if (isRealtime()) {
+        const S = W.DuaSnap;
+        if (!rtSnap && S && typeof S.snapshotter === 'function') {
+          rtSnap = S.snapshotter(v => sendRaw(guest, { t: 'view', view: v }));
+        }
+        if (rtSnap) { rtSnap.push(view); return; }
+      }
+      sendRaw(guest, { t: 'view', view });
     }
 
     function destroy(reason) {

@@ -45,4 +45,5 @@ window.DUA_GAMES = {
   chess: { title: 'Catur Berdua', emoji: '♟️', desc: 'Aturan catur lengkap: skak, skakmat, kastil, promosi.' },
   monopoly: { title: 'Monopoli Keliling', emoji: '🏘️', desc: '32 petak, 19 properti, sewa dan pajak. Kumpulkan koin terbanyak.' },
   four: { title: 'Empat Sejajar', emoji: '🔴', desc: 'Jatuhkan keping bergantian, sambungkan empat sebaris lebih dulu.' },
+  badminton: { title: 'Badminton Duel', emoji: '🏸', desc: 'Kok, pemukul, dan lapangan. Langkah tetap 1/60 detik, best-of-three 11 poin.' },
 };

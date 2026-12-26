@@ -1,3 +1,4 @@
+
 /* ==========================================================================
    DUA HATI — Game shell & komponen gameplay (kartu, papan, canvas, hasil)
    ========================================================================== */
@@ -781,3 +782,49 @@
 }
 .slide-cell.empty { background: transparent; cursor: default; }
 .slide-cell:focus-visible { outline: 2px solid var(--c-primary); outline-offset: -2px; }
+
+
+
+
+/* --- Badminton Duel (Tahap 8) ------------------------------------------- */
+.court {
+  position: relative; width: min(100%, 520px); margin-top: var(--sp-3);
+  background: linear-gradient(180deg, var(--c-surface-2), var(--c-surface-3));
+  border: 1px solid var(--c-border-strong); border-radius: var(--r-md);
+  overflow: hidden; touch-action: none;
+}
+.court-net {
+  position: absolute; top: 0; bottom: 0; width: 2px; transform: translateX(-1px);
+  background: repeating-linear-gradient(180deg, var(--c-border-strong) 0 4px, transparent 4px 8px);
+}
+.paddle {
+  position: absolute; width: 6px; transform: translateY(-50%);
+  border-radius: 3px; background: var(--c-primary); box-shadow: 0 0 0 2px var(--c-surface);
+}
+.paddle.p1 { background: var(--c-secondary); }
+.shuttle {
+  position: absolute; width: 10px; height: 10px; transform: translate(-50%, -50%);
+  border-radius: 50%; background: var(--c-text);
+  box-shadow: 0 0 0 2px var(--c-surface), 0 0 10px rgba(232, 93, 134, .55);
+}
+.court-hud {
+  display: flex; align-items: center; justify-content: space-between; gap: var(--sp-2);
+  width: min(100%, 520px); margin-top: var(--sp-2);
+  font-size: var(--fs-sm); color: var(--c-text-muted);
+}
+.hud-skor { font-weight: 800; color: var(--c-text); font-size: var(--fs-md); letter-spacing: .04em; }
+.court-pad {
+  display: grid; grid-template-columns: repeat(4, 1fr); gap: var(--sp-2);
+  width: min(100%, 520px); margin-top: var(--sp-2);
+}
+.court-btn {
+  min-height: 44px; border: 1px solid var(--c-border-strong); border-radius: var(--r-sm);
+  background: var(--c-surface); color: var(--c-text); font-size: var(--fs-md); cursor: pointer;
+}
+.court-btn.up0, .court-btn.down0 { border-color: var(--c-primary); }
+.court-btn.up1, .court-btn.down1 { border-color: var(--c-secondary); }
+.court-btn:active { transform: translateY(1px); }
+.court-btn:focus-visible { outline: 2px solid var(--c-primary); outline-offset: 2px; }
+@media (prefers-reduced-motion: reduce) {
+  .shuttle { transition: none; }
+}

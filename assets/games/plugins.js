@@ -35,7 +35,11 @@
       handle: def.handle,
       view: def.view,
       target: typeof def.target === 'function' ? def.target : null,
-      auto: typeof def.auto === 'function' ? def.auto : null
+      auto: typeof def.auto === 'function' ? def.auto : null,
+      // Ditandai true untuk permainan yang butuh waktu berjalan terus
+      // (badminton). online.js memakainya untuk mengirim snapshot 15 Hz,
+      // bukan satu view per aksi.
+      realtime: def.realtime === true
     };
     return true;
   }

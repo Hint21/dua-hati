@@ -8,11 +8,12 @@ const setProfile = (t, n1, n2) => { t.$('p1').value = n1; t.$('p2').value = n2; 
 const GAMES = ['truth', 'rather', 'quiz', 'this', 'likely', 'memory', 'story', 'mission', 'spicy',
   'talk', 'ranking', 'taboo', 'q20', 'speed', 'wordchain', 'wordbattle', 'emoji', 'draw', 'photo',
   'escape', 'codewords', 'codebreaker', 'maze', 'slidepuzzle',
-  'ladder', 'ludo', 'uno', 'chess', 'monopoly', 'four'];
+  'ladder', 'ludo', 'uno', 'chess', 'monopoly', 'four', 'badminton'];
 const KIND = { truth: 'choices', rather: 'choices', quiz: 'quiz', this: 'choices', likely: 'choices', memory: 'memory', story: 'choices', mission: 'choices', spicy: 'choices',
   talk: 'choices', ranking: 'choices', taboo: 'choices', q20: 'typing', speed: 'typing', wordchain: 'typing', wordbattle: 'typing', emoji: 'choices', draw: 'board', photo: 'hunt',
   escape: 'choices', codewords: 'choices', codebreaker: 'choices', maze: 'move', slidepuzzle: 'slide',
-  ladder: 'board', ludo: 'board', uno: 'board', chess: 'board', monopoly: 'board', four: 'board' };
+  ladder: 'board', ludo: 'board', uno: 'board', chess: 'board', monopoly: 'board', four: 'board',
+  badminton: 'arcade' };
 
 (async () => {
   let live = [];
@@ -28,9 +29,9 @@ const KIND = { truth: 'choices', rather: 'choices', quiz: 'quiz', this: 'choices
     const t = await track();
     const R = t.window.DUA_REGISTRY;
     ok(!!R, 'registry: DUA_REGISTRY tersedia');
-    ok(R.size() === 30, 'registry: 30 adapter terdaftar, dapat ' + R.size());
+    ok(R.size() === 31, 'registry: 31 adapter terdaftar, dapat ' + R.size());
     const ids = R.list().map(a => a.id).sort().join(',');
-    ok(ids === GAMES.slice().sort().join(','), 'registry: id adapter = 30 game: ' + ids);
+    ok(ids === GAMES.slice().sort().join(','), 'registry: id adapter = 31 game: ' + ids);
     const cards = [...t.document.querySelectorAll('#games [data-game]')].map(b => b.getAttribute('data-game')).sort().join(',');
     ok(ids === cards, 'registry: setiap kartu katalog punya adapter');
     ok(R.has('truth') && !R.has('nope'), 'registry: has() benar');
