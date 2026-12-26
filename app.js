@@ -338,6 +338,167 @@
     D.documentElement.classList.toggle('dark', !!S.dark);
   }
 
+  // ---------- katalog: filter, pencarian, favorit, kartu ----------
+  const ART = W.DuaArt || { icon() { return ''; }, gameArt() { return ''; }, heroArt() { return ''; }, emptyArt() { return ''; } };
+  const CATALOG = W.DUA_CATALOG || null;
+  const CATS = (CATALOG && CATALOG.CATS) || [];
+  const DURS = (CATALOG && CATALOG.DURS) || [];
+  const catMeta = id => (CATALOG ? CATALOG.meta(id) : { cat: 'pasangan', dur: 'kilat', mode: 'dua' });
+  const catName = id => (CATALOG ? CATALOG.catName(id) : id);
+  const durName = id => (CATALOG ? CATALOG.durName(id) : id);
+  const modeName = id => (CATALOG ? CATALOG.modeName(id) : id);
+
+  const F = { q: '', cat: 'all', dur: 'all', mode: 'all', fav: false };
+  if (!Array.isArray(S.fav)) S.fav = [];
+  S.fav = S.fav.filter(x => typeof x === 'string').slice(0, 80);
+
+  function isFav(id) { return S.fav.indexOf(id) !== -1; }
+  function toggleFav(id) {
+    const i = S.fav.indexOf(id);
+    if (i === -1) S.fav.push(id); else S.fav.splice(i, 1);
+    save();
+    paintGames();
+  }
+
+  function matchesFilter(key) {
+    const m = catMeta(key);
+    const g = GAMES[key] || {};
+    if (F.cat !== 'all' && m.cat !== F.cat) return false;
+    if (F.dur !== 'all' && m.dur !== F.dur) return false;
+    if (F.mode !== 'all' && m.mode !== F.mode && !(F.mode === 'online' && m.mode === 'dua')) return false;
+    if (F.fav && !isFav(key)) return false;
+    if (F.q) {
+      const hay = (g.title || '') + ' ' + (g.desc || '') + ' ' + catName(m.cat) + ' ' + key;
+      if (hay.toLowerCase().indexOf(F.q) === -1) return false;
+    }
+    return true;
+  }
+
+  function buildFilters() {
+    const catsEl = $('cats');
+    if (!catsEl) return;
+    catsEl.textContent = '';
+    const mk = (label, value, pressed) => {
+      const b = D.createElement('button');
+      b.type = 'button'; b.className = 'chipbtn' + (pressed ? ' on' : '');
+      b.dataset.cat = value;
+      b.setAttribute('aria-pressed', String(!!pressed));
+      b.textContent = label;
+      return b;
+    };
+    catsEl.appendChild(mk('Semua', 'all', true));
+    CATS.forEach(c => catsEl.appendChild(mk(c.name, c.id, false)));
+
+    const dursEl = $('durs');
+    if (!dursEl) return;
+    dursEl.textContent = '';
+    const anyDur = mk('Semua durasi', 'all', true);
+    anyDur.dataset.cat = '';
+    anyDur.removeAttribute('data-cat');
+    anyDur.dataset.dur = 'all';
+    dursEl.appendChild(anyDur);
+    DURS.forEach(d => {
+      const b = mk(d.name, 'all', false);
+      b.removeAttribute('data-cat');
+      b.dataset.dur = d.id;
+      b.textContent = d.name;
+      b.title = d.note;
+      dursEl.appendChild(b);
+    });
+  }
+
+  function paintFilterState() {
+    ['cats', 'durs', 'modes-filter'].forEach(id => {
+      const box = $(id);
+      if (!box) return;
+      [...box.querySelectorAll('.chipbtn')].forEach(b => {
+        let on = false;
+        if (b.dataset.cat) on = b.dataset.cat === F.cat;
+        else if (b.dataset.dur) on = b.dataset.dur === F.dur;
+        else if (b.dataset.fmode) on = b.dataset.fmode === F.mode;
+        b.classList.toggle('on', on);
+        b.setAttribute('aria-pressed', String(on));
+      });
+    });
+    const favBtn = $('favOnly');
+    if (favBtn) { favBtn.classList.toggle('on', F.fav); favBtn.setAttribute('aria-pressed', String(F.fav)); }
+    const clr = $('searchClear');
+    const wrap = $('searchWrap');
+    if (wrap) wrap.classList.toggle('has-value', !!F.q);
+    if (clr) clr.setAttribute('aria-hidden', F.q ? 'false' : 'true');
+  }
+
+  function paintGames() {
+    const gamesEl = $('games');
+    if (!gamesEl) return;
+    gamesEl.textContent = '';
+    const keys = Object.keys(GAMES);
+    let shown = 0;
+    keys.forEach(key => {
+      if (!matchesFilter(key)) return;
+      shown += 1;
+      const g = GAMES[key] || {};
+      const m = catMeta(key);
+
+      const card = D.createElement('article');
+      card.className = 'gamecard';
+      card.dataset.cat = m.cat;
+
+      const main = D.createElement('button');
+      main.type = 'button';
+      main.className = 'gamecard-main';
+      main.dataset.game = key;
+      main.setAttribute('aria-label', (g.title || key) + ' — ' + (g.desc || ''));
+
+      const art = D.createElement('span');
+      art.className = 'art';
+      art.innerHTML = ART.gameArt({ id: key, category: m.cat, title: g.title || key });
+      main.appendChild(art);
+
+      const body = D.createElement('span');
+      body.className = 'body';
+      const ttl = D.createElement('b');
+      ttl.className = 'name';
+      ttl.textContent = g.title || key;
+      const dsc = D.createElement('small');
+      dsc.className = 'desc';
+      dsc.textContent = g.desc || '';
+      body.appendChild(ttl); body.appendChild(dsc);
+      main.appendChild(body);
+
+      const meta = D.createElement('span');
+      meta.className = 'meta';
+      const c1 = D.createElement('span'); c1.className = 'tag'; c1.textContent = catName(m.cat);
+      const c2 = D.createElement('span'); c2.className = 'tag'; c2.textContent = '⏱ ' + durName(m.dur);
+      const c3 = D.createElement('span'); c3.className = 'tag ' + (m.mode === 'online' ? 'online' : 'local'); c3.textContent = m.mode === 'satu' ? '📱 1 HP' : '👥 2 HP';
+      meta.appendChild(c1); meta.appendChild(c2); meta.appendChild(c3);
+      if (m.hot) { const h = D.createElement('span'); h.className = 'tag hot'; h.textContent = '🔥 Populer'; meta.appendChild(h); }
+      main.appendChild(meta);
+      card.appendChild(main);
+
+      const fav = D.createElement('button');
+      fav.type = 'button';
+      fav.className = 'fav-btn' + (isFav(key) ? ' on' : '');
+      fav.dataset.fav = key;
+      fav.setAttribute('aria-pressed', String(isFav(key)));
+      fav.setAttribute('aria-label', (isFav(key) ? 'Hapus dari favorit: ' : 'Favoritkan: ') + (g.title || key));
+      fav.innerHTML = '<svg viewBox="0 0 24 24" aria-hidden="true" focusable="false" fill="' + (isFav(key) ? 'currentColor' : 'none') + '" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 20s-7-4.4-7-9a4 4 0 017-2.6A4 4 0 0119 11c0 4.6-7 9-7 9z"/></svg>';
+      card.appendChild(fav);
+
+      gamesEl.appendChild(card);
+    });
+    const empty = $('emptyState');
+    if (empty) empty.classList.toggle('hidden', shown > 0);
+    paintFilterState();
+  }
+
+  function resetFilters() {
+    F.q = ''; F.cat = 'all'; F.dur = 'all'; F.mode = 'all'; F.fav = false;
+    const q = $('searchQ');
+    if (q) q.value = '';
+    paintGames();
+  }
+
   // ---------- render beranda ----------
   function buildHome() {
     const themesEl = $('themes');
@@ -349,18 +510,8 @@
       b.setAttribute('aria-pressed', 'false');
       themesEl.appendChild(b);
     });
-    const gamesEl = $('games');
-    gamesEl.textContent = '';
-    Object.keys(GAMES).forEach(key => {
-      const g = GAMES[key];
-      const b = D.createElement('button');
-      b.type = 'button'; b.className = 'game'; b.dataset.game = key;
-      const em = D.createElement('span'); em.className = 'emoji'; em.textContent = g.emoji;
-      const title = D.createElement('b'); title.textContent = g.title;
-      const desc = D.createElement('small'); desc.textContent = g.desc;
-      b.appendChild(em); b.appendChild(title); b.appendChild(desc);
-      gamesEl.appendChild(b);
-    });
+    buildFilters();
+    paintGames();
   }
 
   function turnLabelText(s) {
@@ -405,7 +556,7 @@
   }
 
   function setPickersVisible(show) {
-    ['themePanel', 'gamesHead', 'games', 'stats', 'badgeHead', 'badges', 'histHead', 'hist'].forEach(id => {
+    ['themePanel', 'gamesHead', 'filterbar', 'games', 'emptyState', 'stats', 'badgeHead', 'badges', 'histHead', 'hist'].forEach(id => {
       const el = $(id);
       if (el) el.classList.toggle('hidden', !show);
     });
@@ -784,7 +935,40 @@
     if (mode === 'online') { if (online && online.role === 'host') hostCtx().act('level', b.dataset.lvl); return; }
     failFx(local.act(0, 'level', b.dataset.lvl));
   });
+  // ---------- filter katalog ----------
+  function bindFilterChip(boxId, attr, apply) {
+    const box = $(boxId);
+    if (!box) return;
+    box.addEventListener('click', e => {
+      const b = e.target.closest && e.target.closest('.chipbtn');
+      if (!b || !b.dataset[attr]) return;
+      apply(b.dataset[attr]);
+      paintGames();
+    });
+  }
+  bindFilterChip('cats', 'cat', v => { F.cat = v; });
+  bindFilterChip('durs', 'dur', v => { F.dur = v; });
+  bindFilterChip('modes-filter', 'fmode', v => { F.mode = F.mode === v ? 'all' : v; });
+
+  const searchQ = $('searchQ');
+  if (searchQ) searchQ.addEventListener('input', () => {
+    F.q = String(searchQ.value || '').trim().toLowerCase();
+    paintGames();
+  });
+  const searchClearBtn = $('searchClear');
+  if (searchClearBtn) searchClearBtn.addEventListener('click', () => {
+    F.q = '';
+    if (searchQ) { searchQ.value = ''; searchQ.focus(); }
+    paintGames();
+  });
+  const favOnlyBtn = $('favOnly');
+  if (favOnlyBtn) favOnlyBtn.addEventListener('click', () => { F.fav = !F.fav; paintGames(); });
+  const resetFilterBtn = $('resetFilter');
+  if (resetFilterBtn) resetFilterBtn.addEventListener('click', resetFilters);
+
   $('games').addEventListener('click', e => {
+    const favBtn = e.target.closest && e.target.closest('[data-fav]');
+    if (favBtn) { toggleFav(favBtn.dataset.fav); return; }
     const b = e.target.closest && e.target.closest('[data-game]');
     if (!b) return;
     if (mode === 'online') { if (online && online.role === 'host') hostCtx().act('start', b.dataset.game); return; }
@@ -1042,6 +1226,16 @@
 
   // ---------- mulai ----------
   buildHome();
+  // isi slot ilustrasi (hero & empty state) dari aset vektor
+  [...D.querySelectorAll('[data-art]')].forEach(el => {
+    const kind = el.getAttribute('data-art');
+    try {
+      if (kind === 'hero') el.innerHTML = ART.heroArt();
+      else if (kind === 'empty') el.innerHTML = ART.emptyArt('search');
+      else if (kind === 'brand') el.innerHTML = ART.brandMark();
+    } catch (e) { /* aset opsional: jangan gagalkan boot */ }
+  });
+
   $('p1').value = S.names[0];
   $('p2').value = S.names[1];
   $('anniv').value = S.anniv;

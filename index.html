@@ -3,167 +3,224 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<meta name="theme-color" content="#24182f">
-<meta name="description" content="Dua Hati — game kecil untuk dimainkan berdua, di satu perangkat atau online dari HP masing-masing.">
-<title>DUA HATI — Couple Game</title>
-<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Ctext y='.9em' font-size='90'%3E%F0%9F%92%95%3C/text%3E%3C/svg%3E">
+<meta name="theme-color" content="#E85D86">
+<meta name="description" content="Dua Hati — 31 permainan kecil untuk dimainkan berdua, di satu perangkat atau online dari HP masing-masing.">
+<title>DUA HATI — Romantic Arcade Club</title>
+<link rel="icon" href="assets/brand/mark.svg" type="image/svg+xml">
 <link rel="apple-touch-icon" href="assets/brand/mark.svg">
-<!-- Design system ROMANTIC ARCADE CLUB — dimuat sebelum <style> inline supaya
-     aturan lama tetap menang selama migrasi bertahap (inline dirapikan di Tahap 3). -->
+<style>
+/* blok kritis: dimuat sebelum stylesheet supaya tidak ada kilatan tanpa gaya */
+:root{color-scheme:light dark}
+*{box-sizing:border-box}
+body{margin:0;background:#FFF7FA;color:#2B2233}
+button{font:inherit}
+.hidden{display:none!important}
+.iconbtn{width:44px;height:44px}
+.chipbtn,.tab,.react,.choice,.btn.small{min-height:44px}
+.toast{position:fixed;z-index:10}
+@media (prefers-reduced-motion:reduce){
+  *,*::before,*::after{animation-duration:.001ms!important;animation-iteration-count:1!important;transition-duration:.001ms!important}
+}
+</style>
 <link rel="stylesheet" href="assets/css/tokens.css">
 <link rel="stylesheet" href="assets/css/app.css">
 <link rel="stylesheet" href="assets/css/catalog.css">
 <link rel="stylesheet" href="assets/css/games.css">
-<style>
-:root{--bg:#fff8f7;--ink:#302332;--muted:#806f7e;--pink:#ff729b;--pink2:#ffdce6;--purple:#8b78d7;--line:#f0dce5;--card:#fff;--dark:#25192f;--good:#438c72}
-*{box-sizing:border-box}body{margin:0;background:radial-gradient(circle at 8% 4%,#ffe2eb 0,transparent 28%),radial-gradient(circle at 95% 90%,#e8e2ff 0,transparent 30%),var(--bg);font-family:Inter,ui-rounded,"Segoe UI",system-ui,sans-serif;color:var(--ink);min-height:100vh}
-button,input,select{font:inherit}button{cursor:pointer;border:0}:focus-visible{outline:3px solid var(--purple);outline-offset:2px}.shell{max-width:1000px;width:92%;margin:auto;padding:22px 0 55px}.top{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:12px}.logo{font-weight:950;letter-spacing:1px;font-size:19px;cursor:pointer;user-select:none}.logo span{color:var(--pink)}.chip{border:1px solid var(--line);border-radius:99px;padding:8px 12px;color:var(--muted);font-size:12px;background:#ffffffb8}
-.hero{text-align:center;padding:36px 8px 22px}.heart{font-size:36px;animation:pulse 1.7s infinite}.hero h1{font-size:clamp(38px,8vw,65px);line-height:1;margin:12px 0 10px;letter-spacing:-2px}.hero h1 em{font-style:normal;color:var(--pink)}.hero p{color:var(--muted);line-height:1.6;max-width:560px;margin:0 auto}@keyframes pulse{50%{transform:scale(1.12)}}
-.panel{background:#ffffffdf;border:1px solid var(--line);border-radius:24px;padding:22px;box-shadow:0 15px 45px #7e415012}.setup{display:grid;grid-template-columns:1fr 1fr;gap:12px}.field label{display:block;font-size:12px;color:var(--muted);margin:0 0 7px 4px}.field input{width:100%;border:1px solid var(--line);border-radius:13px;padding:13px;background:#fff;color:var(--ink);outline:none}.field input:focus{border-color:var(--pink)}.wide{grid-column:1/-1}.btn{border-radius:14px;padding:13px 17px;font-weight:800;transition:.2s}.btn:hover{transform:translateY(-2px)}.primary{background:linear-gradient(120deg,var(--pink),#e987b6);color:white;box-shadow:0 8px 18px #ff729b35}.secondary{background:var(--pink2);color:#9b4665}.quiet{background:#f5eff7;color:#665575}.small{padding:9px 12px;font-size:13px}.hidden{display:none!important}
-.tabs{display:flex;flex-wrap:wrap;gap:8px;margin:0 0 15px}.tab{background:#f5eff7;color:#665575;border-radius:99px;padding:9px 14px;font-weight:800;font-size:13px}.tab.on{background:linear-gradient(120deg,var(--pink),#e987b6);color:#fff;box-shadow:0 6px 14px #ff729b30}
-.chips{display:flex;flex-wrap:wrap;gap:8px}.chipbtn{background:#fff;border:1px solid var(--line);border-radius:99px;padding:8px 12px;font-size:13px;font-weight:700;color:#665575;transition:.15s}.chipbtn:hover{border-color:#f3a8c0}.chipbtn.on{background:#fff0f5;border-color:var(--pink);color:#b23b68;box-shadow:0 4px 12px #ff729b22}.levels{display:flex;flex-wrap:wrap;gap:8px;margin-top:12px}
-.section-head{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:12px;margin:28px 0 13px}.section-head h2{font-size:20px;margin:0}.muted{color:var(--muted)}.games{display:grid;grid-template-columns:repeat(3,1fr);gap:12px}.game{background:#fff;border:1px solid var(--line);border-radius:19px;padding:16px;text-align:left;min-height:122px;box-shadow:0 7px 20px #67364c09;transition:.2s}.game:hover{transform:translateY(-3px);border-color:#f3a8c0}.game .emoji{font-size:27px}.game b{display:block;margin:10px 0 4px}.game small{color:var(--muted);line-height:1.4}.stats{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin-top:15px}.stat{background:#fff;border:1px solid var(--line);border-radius:17px;padding:14px}.stat strong{display:block;font-size:22px}.stat span{font-size:11px;color:var(--muted)}
-.gameplay{max-width:650px;margin:25px auto}.gameplay h2{margin:4px 0 5px}.question{font-size:clamp(22px,4vw,30px);line-height:1.25;font-weight:850;margin:18px 0 24px;overflow-wrap:anywhere;white-space:pre-wrap}.choices{display:grid;gap:10px}.choice{border:1px solid var(--line);background:white;padding:15px;border-radius:14px;text-align:left;font-weight:700;color:var(--ink)}.choice:hover{border-color:var(--pink);background:#fff7fa}.answer{width:100%;border:1px solid var(--line);border-radius:14px;padding:15px;font-size:16px;background:#fff;color:var(--ink);outline:none;margin:0 0 10px}.answer:focus{border-color:var(--pink)}.gamefoot{display:flex;justify-content:space-between;align-items:center;gap:10px;margin-top:20px;min-height:20px}.room{display:flex;gap:8px;align-items:center;flex-wrap:wrap}.roomcode{font-weight:900;letter-spacing:3px;background:#f6eef8;padding:9px 12px;border-radius:10px}.note{background:#fff4f7;border:1px solid var(--line);padding:12px 14px;border-radius:14px;color:#765b69;font-size:13px;line-height:1.5}.footer{text-align:center;color:#9a8995;font-size:12px;margin:35px 0 0}.toast{position:fixed;bottom:20px;left:50%;transform:translateX(-50%);background:#302332;color:white;padding:11px 16px;border-radius:99px;font-size:13px;opacity:0;pointer-events:none;transition:.2s;z-index:10;max-width:90%;text-align:center}.toast.show{opacity:1}.overlay{position:fixed;inset:0;background:#1c1224d9;display:grid;place-items:center;padding:20px;z-index:5}.modal{width:min(420px,100%);background:#fff;border-radius:22px;padding:24px}.modal h2{margin-top:0}.modal input{width:100%;padding:12px;border:1px solid var(--line);border-radius:12px;margin:8px 0 14px}.danger{color:#a34665}.memgrid{display:grid;grid-template-columns:repeat(4,1fr);gap:9px}.mem{height:72px;border-radius:13px;background:#f7e6ed;font-size:25px}.mem.open{background:#fff;border:1px solid var(--pink)}@media(max-width:680px){.games{grid-template-columns:repeat(2,1fr)}.setup{grid-template-columns:1fr}.wide{grid-column:auto}.hero{padding-top:28px}.panel{padding:17px}.game{min-height:112px}.stats{gap:7px}.stat{padding:11px}.mem{height:62px}}
-/* --- interaktif: efek, tema gelap, lencana, reaksi --- */
-.fx-layer{position:fixed;inset:0;pointer-events:none;z-index:60;overflow:hidden}
-.fx-p{position:absolute;font-size:var(--sz,22px);line-height:1;opacity:0;animation:fxBurst 1.15s cubic-bezier(.2,.7,.3,1) forwards;will-change:transform,opacity}
-.fx-p.rise{animation:fxRise 1.25s ease-out forwards}
-@keyframes fxBurst{0%{transform:translate(0,0) scale(.5) rotate(0);opacity:1}100%{transform:translate(var(--dx,0),var(--dy,-120px)) scale(1.1) rotate(var(--rot,180deg));opacity:0}}
-@keyframes fxRise{0%{transform:translate(0,0) scale(.7);opacity:1}100%{transform:translate(var(--dx,0),var(--dy,-180px)) scale(1.2) rotate(var(--rot,30deg));opacity:0}}
-.fx-float{position:fixed;z-index:60;font-size:34px;pointer-events:none;animation:fxFloat 1.15s ease-out forwards}
-@keyframes fxFloat{0%{transform:translateY(0) scale(.6);opacity:0}20%{opacity:1}100%{transform:translateY(-150px) scale(1.35) rotate(8deg);opacity:0}}
-.question{animation:cardIn .28s ease-out}
-@keyframes cardIn{from{opacity:0;transform:translateY(10px) scale(.985)}to{opacity:1;transform:none}}
-.choice,.mem,.answer{animation:cardIn .22s ease-out}
-.score-pop{animation:scorePop .45s ease-out}
-@keyframes scorePop{0%{transform:scale(1)}35%{transform:scale(1.45);color:var(--pink)}100%{transform:scale(1)}}
-.combo{background:linear-gradient(120deg,#ff9a3c,#ff5f6d);color:#fff;border:0;font-weight:900;box-shadow:0 6px 16px #ff7a5a40}
-.reacts{display:flex;flex-wrap:wrap;gap:8px;margin:16px 0 0}
-.react{background:#fff;border:1px solid var(--line);border-radius:99px;font-size:19px;line-height:1;padding:7px 12px;transition:.15s}
-.react:hover{transform:translateY(-3px) scale(1.08);border-color:var(--pink)}
-.react:active{transform:scale(.92)}
-.tools{display:flex;gap:6px;align-items:center;flex-wrap:wrap}
-.iconbtn{background:#ffffffb8;border:1px solid var(--line);border-radius:99px;width:36px;height:36px;font-size:16px;color:var(--ink);display:grid;place-items:center;transition:.15s}
-.iconbtn:hover{transform:translateY(-2px);border-color:var(--pink)}
-.iconbtn.off{opacity:.55}
-.timer{font-variant-numeric:tabular-nums;background:#eef7f2;color:#2f7a5f;border-color:#bfe3d3;font-weight:800}
-.timer.low{background:#ffe9ee;color:#c93b62;border-color:#ffb6c8;animation:pulse .6s infinite}
-.badges{display:flex;flex-wrap:wrap;gap:8px}
-.badge{display:flex;align-items:center;gap:6px;background:#fff;border:1px solid var(--line);border-radius:99px;padding:7px 11px;font-size:12px;font-weight:800;color:var(--muted);opacity:.62}
-.badge.on{opacity:1;color:var(--ink);border-color:#f3a8c0;background:#fff0f5;box-shadow:0 4px 12px #ff729b22}
-.badge-emoji{font-size:15px}
-.share{margin-top:14px}
-/* --- aksesibilitas: target sentuh >= 44px & hormati reduced motion --- */
-.iconbtn{width:44px;height:44px;font-size:18px}
-.chipbtn,.tab,.react,.choice,.btn.small{min-height:44px}
-@media (prefers-reduced-motion:reduce){
-  *,*::before,*::after{animation-duration:.001ms!important;animation-iteration-count:1!important;transition-duration:.001ms!important}
-  .fx-layer{display:none}
-}
-html.dark{--bg:#130e1a;--ink:#f3ebf7;--muted:#a795b0;--pink:#ff86aa;--pink2:#3a2638;--purple:#a996ff;--line:#382a42;--card:#1e1626}
-html.dark body{background:radial-gradient(circle at 8% 4%,#34182b 0,transparent 32%),radial-gradient(circle at 95% 90%,#231d46 0,transparent 34%),var(--bg)}
-html.dark .panel{background:#1e1626d9;border-color:var(--line);box-shadow:0 15px 45px #00000055}
-html.dark .chip,html.dark .iconbtn{background:#2a1f34cc;border-color:var(--line);color:var(--muted)}
-html.dark .game,html.dark .stat,html.dark .badge,html.dark .react{background:#1e1626;border-color:var(--line);color:var(--ink)}
-html.dark .badge.on{background:#33202e;border-color:var(--pink);color:#ffd2e0}
-html.dark .chipbtn{background:#241a2d;border-color:var(--line);color:#d6c5df}
-html.dark .chipbtn.on{background:#3a2030;border-color:var(--pink);color:#ffb6cd}
-html.dark .tab,html.dark .quiet{background:#261b2f;color:#d6c5df}
-html.dark .secondary{background:#3a2638;color:#ffc0d4}
-html.dark .choice{background:#261b2f;border-color:var(--line);color:var(--ink)}
-html.dark .choice:hover{background:#32233d;border-color:var(--pink)}
-html.dark .answer,html.dark .field input{background:#1b1422;color:var(--ink);border-color:var(--line)}
-html.dark .field input::placeholder,html.dark .answer::placeholder{color:#8b7a95}
-html.dark .note{background:#271c30;border-color:var(--line);color:#c8b7d2}
-html.dark .modal{background:#221929;color:var(--ink)}
-html.dark .modal input{background:#1b1422;color:var(--ink);border-color:var(--line)}
-html.dark .mem{background:#33243a}
-html.dark .mem.open{background:#241a2d;border-color:var(--pink)}
-html.dark .roomcode{background:#2c2136}
-html.dark .toast{background:#f3ebf7;color:#221929}
-html.dark .footer{color:#8d7c97}
-</style>
 </head>
 <body>
-<div class="shell">
- <header class="top"><div class="logo" role="button" tabindex="0" aria-label="DUA HATI">DUA <span>HATI</span> ♡</div><div class="tools"><button class="iconbtn" id="soundToggle" type="button" aria-label="Suara on/off" title="Suara on/off" aria-pressed="true">🔊</button><button class="iconbtn off" id="timerToggle" type="button" aria-label="Mode timer 30 detik" title="Timer 30 detik per kartu" aria-pressed="false">⏱️</button><button class="iconbtn" id="darkToggle" type="button" aria-label="Mode gelap" title="Mode gelap" aria-pressed="false">🌙</button><span class="chip">PRIVATE COUPLE GAME</span></div></header>
- <section class="hero"><div class="heart">♡</div><h1>A little game,<br><em>just for us.</em></h1><p>Tempat kecil untuk saling mengenal, tertawa, adu kompak, dan membuat kenangan baru — di satu perangkat atau dari jauh.</p></section>
- <main id="home">
-  <section class="panel">
-   <div class="section-head" style="margin-top:0"><h2>Mulai bermain</h2><span class="chip">PERSONAL SPACE</span></div>
-   <div class="tabs" role="tablist" aria-label="Mode bermain">
-    <button class="tab on" type="button" data-mode="local" role="tab" aria-selected="true">📱 Satu Perangkat</button>
-    <button class="tab" type="button" data-mode="online" role="tab" aria-selected="false">🌐 Main Online</button>
-   </div>
-   <div id="localSetup">
-    <div class="setup">
-     <div class="field"><label for="p1">Nama pemain 1</label><input id="p1" maxlength="18" placeholder="Contoh: Aku"></div>
-     <div class="field"><label for="p2">Nama pemain 2</label><input id="p2" maxlength="18" placeholder="Contoh: Kamu"></div>
-     <div class="field"><label for="anniv">Tanggal jadian (opsional)</label><input id="anniv" type="date"></div>
-     <button class="btn primary wide" id="start" type="button">Simpan profil ♡</button>
+<a class="skip-link" href="#home">Lompat ke konten utama</a>
+
+<header class="header">
+  <div class="header-inner">
+    <div class="brand">
+      <div class="logo" role="button" tabindex="0" aria-label="DUA HATI — menu tersembunyi">
+        <span class="brand-mark-slot" data-art="brand" aria-hidden="true"></span>
+        <span class="brand-word">DUA <em>HATI</em><small>ARCADE CLUB</small></span>
+      </div>
     </div>
-    <div class="note" style="margin-top:14px">Tips: isi nama kalian dulu. Nama, tema, dan skor tersimpan di perangkat ini.</div>
-   </div>
-   <div id="onlineSetup" class="hidden">
-    <div class="setup">
-     <div class="field"><label for="oname">Nama kamu</label><input id="oname" maxlength="18" placeholder="Contoh: Aku" autocomplete="off"></div>
-     <div class="field"><label for="jcode">Kode room (untuk gabung)</label><input id="jcode" maxlength="5" placeholder="5 huruf" autocomplete="off" autocapitalize="characters" spellcheck="false"></div>
-     <button class="btn primary" id="createRoom" type="button">Buat Room ♡</button>
-     <button class="btn secondary" id="joinRoom" type="button">Gabung Room</button>
+    <nav class="nav" aria-label="Navigasi utama">
+      <a href="#home">Beranda</a>
+      <a href="#katalog">Katalog</a>
+      <a href="#statistik">Statistik</a>
+    </nav>
+    <div class="header-tools">
+      <div class="tools" role="group" aria-label="Pengaturan tampilan">
+        <button class="iconbtn" id="soundToggle" type="button" aria-label="Suara on/off" title="Suara on/off" aria-pressed="true">🔊</button>
+        <button class="iconbtn off" id="timerToggle" type="button" aria-label="Mode timer 30 detik" title="Timer 30 detik per kartu" aria-pressed="false">⏱️</button>
+        <button class="iconbtn" id="darkToggle" type="button" aria-label="Mode gelap" title="Mode gelap" aria-pressed="false">🌙</button>
+      </div>
     </div>
-    <p class="muted" style="margin:12px 4px 0;font-size:13px;line-height:1.5">Yang membuat room membagikan kode/link. Pasangan membuka link atau memasukkan kode yang sama.</p>
-   </div>
-   <div id="roomPanel" class="hidden">
-    <div class="room" style="margin-bottom:10px">
-     <span class="muted">Kode room</span><span class="roomcode" id="roomCode"></span>
-     <button class="btn secondary small" id="copyCode" type="button">Salin kode</button>
-     <button class="btn secondary small" id="copyLink" type="button">Salin link</button>
-     <button class="btn quiet small" id="leaveRoom" type="button">Keluar</button>
-    </div>
-    <div class="note" id="roomStatus" role="status" aria-live="polite"></div>
-   </div>
-  </section>
-  <section class="panel" id="themePanel" style="margin-top:14px">
-   <div class="section-head" style="margin-top:0"><h2>Tema kartu</h2><span class="chip" id="themeName">🎲 Campur</span></div>
-   <div class="chips" id="themes" role="group" aria-label="Pilih tema kartu"></div>
-   <p class="muted" id="themeDesc" style="margin:11px 4px 0;font-size:13px;line-height:1.5"></p>
-   <div class="levels" id="levels" role="group" aria-label="Pilih tingkat tantangan">
-    <button class="chipbtn" type="button" data-lvl="ringan">🌤️ Ringan</button>
-    <button class="chipbtn" type="button" data-lvl="berani">🔥 Berani</button>
-   </div>
-  </section>
-  <div class="section-head" id="gamesHead"><h2>Pilih permainan</h2><div class="tools"><span class="muted" id="turnLabel">Level 1</span><button class="btn secondary small" id="surprise" type="button">🎲 Kejutkan aku</button></div></div>
-  <div class="games" id="games"></div>
-  <div class="stats" id="stats">
-   <div class="stat"><strong id="score1">0</strong><span id="name1stat">Pemain 1 · poin</span></div>
-   <div class="stat"><strong id="score2">0</strong><span id="name2stat">Pemain 2 · poin</span></div>
-   <div class="stat"><strong id="rounds">0</strong><span>RONDE DIMAINKAN</span></div>
   </div>
-  <div class="section-head" id="badgeHead"><h2>Lencana</h2><span class="chip" id="badgeCount">0/8 lencana</span></div>
-  <div class="badges" id="badges" aria-label="Lencana pencapaian"></div>
-  <div class="section-head" id="histHead"><h2>Riwayat permainan</h2></div><div class="panel muted" id="hist"></div>
- </main>
- <section id="play" class="gameplay panel hidden">
-  <div class="room"><button class="btn quiet small" id="back" type="button">← Beranda</button><span class="chip" id="gameTag">GAME</span><span class="chip" id="turnTag">Giliran</span><span class="chip combo hidden" id="comboTag">🔥 Kombo</span><span class="chip timer hidden" id="timerTag">⏱️ 0:30</span></div>
-  <h2 id="gameTitle">Game</h2><p class="muted" id="gameDesc"></p>
+</header>
+
+<main id="home">
+  <section class="hero" aria-labelledby="heroTitle">
+    <div class="hero-copy">
+      <p class="hero-eyebrow"><span class="dot" aria-hidden="true"></span>Romantic Arcade Club</p>
+      <h1 id="heroTitle">Sedikit permainan,<br><em>untuk kita berdua.</em></h1>
+      <p class="hero-lede">Tempat kecil untuk saling mengenal, tertawa, adu kompak, dan membuat kenangan baru — di satu perangkat atau dari jauh.</p>
+      <div class="hero-actions">
+        <a class="btn primary" href="#panelMain">Mulai bermain</a>
+        <a class="btn quiet" href="#katalog">Lihat katalog</a>
+      </div>
+    </div>
+    <div class="hero-art" data-art="hero" aria-hidden="true"></div>
+  </section>
+
+  <section class="panel" id="panelMain" aria-labelledby="panelMainTitle">
+    <div class="section-head">
+      <h2 id="panelMainTitle">Main bersama</h2>
+      <span class="chip">PERSONAL SPACE</span>
+    </div>
+    <div class="tabs" role="tablist" aria-label="Mode bermain">
+      <button class="tab on" type="button" data-mode="local" role="tab" aria-selected="true">📱 Satu Perangkat</button>
+      <button class="tab" type="button" data-mode="online" role="tab" aria-selected="false">🌐 Main Online</button>
+    </div>
+    <div id="localSetup">
+      <div class="setup">
+        <div class="field"><label for="p1">Nama pemain 1</label><input id="p1" maxlength="18" placeholder="Contoh: Aku"></div>
+        <div class="field"><label for="p2">Nama pemain 2</label><input id="p2" maxlength="18" placeholder="Contoh: Kamu"></div>
+        <div class="field"><label for="anniv">Tanggal jadian (opsional)</label><input id="anniv" type="date"></div>
+        <button class="btn primary wide" id="start" type="button">Simpan profil ♡</button>
+      </div>
+      <div class="note">Tips: isi nama kalian dulu. Nama, tema, dan skor tersimpan di perangkat ini.</div>
+    </div>
+    <div id="onlineSetup" class="hidden">
+      <div class="setup">
+        <div class="field"><label for="oname">Nama kamu</label><input id="oname" maxlength="18" placeholder="Contoh: Aku" autocomplete="off"></div>
+        <div class="field"><label for="jcode">Kode room (untuk gabung)</label><input id="jcode" maxlength="5" placeholder="5 huruf" autocomplete="off" autocapitalize="characters" spellcheck="false"></div>
+        <button class="btn primary" id="createRoom" type="button">Buat Room ♡</button>
+        <button class="btn secondary" id="joinRoom" type="button">Gabung Room</button>
+      </div>
+      <p class="note">Yang membuat room membagikan kode/link. Pasangan membuka link atau memasukkan kode yang sama.</p>
+    </div>
+    <div id="roomPanel" class="hidden">
+      <div class="room">
+        <span class="muted">Kode room</span><span class="roomcode" id="roomCode"></span>
+        <button class="btn secondary small" id="copyCode" type="button">Salin kode</button>
+        <button class="btn secondary small" id="copyLink" type="button">Salin link</button>
+        <button class="btn quiet small" id="leaveRoom" type="button">Keluar</button>
+      </div>
+      <div class="note" id="roomStatus" role="status" aria-live="polite"></div>
+    </div>
+  </section>
+
+  <section id="katalog" aria-labelledby="catalogTitle">
+    <div class="section-head" id="gamesHead">
+      <h2 id="catalogTitle">Pilih permainan</h2>
+      <div class="tools">
+        <span class="muted" id="turnLabel">Level 1</span>
+        <button class="btn secondary small" id="surprise" type="button">🎲 Kejutkan aku</button>
+      </div>
+    </div>
+
+    <div class="filterbar" id="filterbar">
+      <div class="search-wrap" id="searchWrap">
+        <span class="search-icon" aria-hidden="true">🔍</span>
+        <input class="search-input" id="searchQ" type="search" placeholder="Cari permainan, kategori, atau kata kunci…" aria-label="Cari permainan" autocomplete="off">
+        <button class="search-clear" id="searchClear" type="button" aria-label="Hapus pencarian">✕</button>
+      </div>
+      <div class="filter-row">
+        <div class="filter-group">
+          <span class="label">Kategori</span>
+          <div class="chips" id="cats" role="group" aria-label="Filter kategori"></div>
+        </div>
+        <div class="filter-group">
+          <span class="label">Durasi</span>
+          <div class="chips" id="durs" role="group" aria-label="Filter durasi"></div>
+        </div>
+        <div class="filter-group">
+          <span class="label">Mode</span>
+          <div class="chips" id="modes-filter" role="group" aria-label="Filter mode">
+            <button class="chipbtn" type="button" data-fmode="satu">📱 1 Perangkat</button>
+            <button class="chipbtn" type="button" data-fmode="online">🌐 Online</button>
+          </div>
+        </div>
+        <div class="filter-group">
+          <span class="label">Koleksi</span>
+          <button class="chipbtn" type="button" id="favOnly" aria-pressed="false">♡ Favorit</button>
+        </div>
+      </div>
+    </div>
+
+    <div class="games" id="games"></div>
+    <div class="empty hidden" id="emptyState">
+      <div data-art="empty" aria-hidden="true"></div>
+      <h3>Tidak ada yang cocok</h3>
+      <p>Coba hapus filter atau pakai kata kunci lain — katalognya cukup luas, kok.</p>
+      <button class="btn quiet small" type="button" id="resetFilter">Reset filter</button>
+    </div>
+  </section>
+
+  <section class="panel" id="themePanel" aria-labelledby="themeTitle">
+    <div class="section-head">
+      <h2 id="themeTitle">Tema kartu</h2>
+      <span class="chip" id="themeName">🎲 Campur</span>
+    </div>
+    <div class="chips" id="themes" role="group" aria-label="Pilih tema kartu"></div>
+    <p class="muted" id="themeDesc"></p>
+    <div class="levels" id="levels" role="group" aria-label="Pilih tingkat tantangan">
+      <button class="chipbtn" type="button" data-lvl="ringan">🌤️ Ringan</button>
+      <button class="chipbtn" type="button" data-lvl="berani">🔥 Berani</button>
+    </div>
+  </section>
+
+  <section id="statistik" aria-labelledby="statsTitle">
+    <div class="section-head">
+      <h2 id="statsTitle">Statistik kalian</h2>
+    </div>
+    <div class="stats">
+      <div class="stat"><strong id="score1">0</strong><span id="name1stat">Pemain 1 · poin</span></div>
+      <div class="stat"><strong id="score2">0</strong><span id="name2stat">Pemain 2 · poin</span></div>
+      <div class="stat"><strong id="rounds">0</strong><span>Ronde dimainkan</span></div>
+    </div>
+    <div class="section-head" id="badgeHead">
+      <h2>Lencana</h2><span class="chip" id="badgeCount">0/8 lencana</span>
+    </div>
+    <div class="badges" id="badges" aria-label="Lencana pencapaian"></div>
+  </section>
+
+  <section aria-labelledby="histTitle">
+    <div class="section-head" id="histHead"><h2 id="histTitle">Riwayat permainan</h2></div>
+    <div class="panel muted" id="hist"></div>
+  </section>
+</main>
+
+<section id="play" class="panel gameshell hidden" aria-live="polite">
+  <div class="gameshell-top">
+    <button class="btn quiet small" id="back" type="button">← Beranda</button>
+    <span class="chip" id="gameTag">GAME</span>
+    <span class="chip" id="turnTag">Giliran</span>
+    <span class="chip combo hidden" id="comboTag">🔥 Kombo</span>
+    <span class="chip timer hidden" id="timerTag">⏱️ 0:30</span>
+  </div>
+  <h2 id="gameTitle">Game</h2>
+  <p class="muted" id="gameDesc"></p>
   <div id="gameBody"></div>
   <div class="reacts" id="reacts" role="group" aria-label="Kirim reaksi">
-   <button class="react" type="button" data-react="❤️" aria-label="Reaksi cinta">❤️</button>
-   <button class="react" type="button" data-react="😂" aria-label="Reaksi ketawa">😂</button>
-   <button class="react" type="button" data-react="😮" aria-label="Reaksi kaget">😮</button>
-   <button class="react" type="button" data-react="🥺" aria-label="Reaksi meleleh">🥺</button>
-   <button class="react" type="button" data-react="🔥" aria-label="Reaksi panas">🔥</button>
-   <button class="react" type="button" data-react="🎉" aria-label="Reaksi sorak">🎉</button>
+    <button class="react" type="button" data-react="❤️" aria-label="Reaksi cinta">❤️</button>
+    <button class="react" type="button" data-react="😂" aria-label="Reaksi ketawa">😂</button>
+    <button class="react" type="button" data-react="😮" aria-label="Reaksi kaget">😮</button>
+    <button class="react" type="button" data-react="🥺" aria-label="Reaksi meleleh">🥺</button>
+    <button class="react" type="button" data-react="🔥" aria-label="Reaksi panas">🔥</button>
+    <button class="react" type="button" data-react="🎉" aria-label="Reaksi sorak">🎉</button>
   </div>
   <div class="gamefoot"><span class="muted" id="progress"></span></div>
- </section>
- <p class="footer">Dibuat untuk dua orang yang memilih untuk terus saling mengenal. ♡<br>⌨️ Shortcut: 1–9 pilih opsi · Enter lanjut</p>
-</div>
+</section>
+
+<footer class="footer">
+  <p>Dibuat untuk dua orang yang memilih untuk terus saling mengenal. ♡</p>
+  <p class="muted">⌨️ Shortcut: 1–9 pilih opsi · Enter lanjut</p>
+</footer>
+
 <div class="toast" id="toast" role="status" aria-live="polite"></div>
-<div class="overlay hidden" id="ownerModal"><div class="modal" role="dialog" aria-modal="true" aria-label="Area rahasia"><div class="chip">OWNER ACCESS</div><h2>Area rahasia 🤫</h2><p class="muted">Masukkan PIN pemilik untuk membuka kontrol rahasia.</p><input id="pin" type="password" inputmode="numeric" autocomplete="off" aria-label="PIN pemilik" placeholder="Kode"><button class="btn primary" type="button" id="unlock" style="width:100%">Buka akses</button><button class="btn quiet small" type="button" id="closeOwner" style="margin-top:8px">Tutup</button></div></div>
-<div class="overlay hidden" id="ownerPanel"><div class="modal" role="dialog" aria-modal="true" aria-label="Kontrol rahasia"><div class="chip">OWNER MODE ACTIVE</div><h2>Kontrol rahasia</h2><p class="muted">Kontrol ini hanya memengaruhi skor pada perangkat ini.</p><div class="field"><label for="ownerPlayer">Tambahkan poin ke pemain</label><select id="ownerPlayer" style="width:100%;padding:12px;border:1px solid var(--line);border-radius:12px;background:#fff;color:var(--ink)"><option value="0">Pemain 1</option><option value="1">Pemain 2</option></select></div><div class="field" style="margin-top:12px"><label for="ownerPoints">Jumlah poin</label><input id="ownerPoints" type="number" value="5"></div><button class="btn primary" type="button" id="addPoints" style="width:100%;margin-top:12px">Terapkan poin</button><div class="field" style="margin-top:14px"><label for="force">Kartu eksklusif berikutnya</label><input id="force" maxlength="160" autocomplete="off"></div><button class="btn secondary" type="button" id="reset">Reset hasil</button> <button class="btn quiet small" type="button" id="closePanel" style="margin-top:10px">Tutup</button></div></div>
-<div class="overlay hidden" id="connModal"><div class="modal" role="dialog" aria-modal="true" aria-label="Status koneksi"><div class="chip">KONEKSI ONLINE</div><h2 id="connTitle">Koneksi terputus</h2><p class="muted" id="connMsg"></p><button class="btn primary" type="button" id="retryConn" style="width:100%">Coba Sambung Ulang</button><button class="btn quiet small" type="button" id="leaveConn" style="margin-top:8px">Keluar</button></div></div>
+
+<div class="overlay hidden" id="ownerModal"><div class="modal" role="dialog" aria-modal="true" aria-label="Area rahasia"><div class="chip">OWNER ACCESS</div><h2>Area rahasia 🤫</h2><p class="muted">Masukkan PIN pemilik untuk membuka kontrol rahasia.</p><input id="pin" type="password" inputmode="numeric" autocomplete="off" aria-label="PIN pemilik" placeholder="Kode"><button class="btn primary" type="button" id="unlock">Buka akses</button><button class="btn quiet small" type="button" id="closeOwner">Tutup</button></div></div>
+<div class="overlay hidden" id="ownerPanel"><div class="modal" role="dialog" aria-modal="true" aria-label="Kontrol rahasia"><div class="chip">OWNER MODE ACTIVE</div><h2>Kontrol rahasia</h2><p class="muted">Kontrol ini hanya memengaruhi skor pada perangkat ini.</p><div class="field"><label for="ownerPlayer">Tambahkan poin ke pemain</label><select id="ownerPlayer"><option value="0">Pemain 1</option><option value="1">Pemain 2</option></select></div><div class="field"><label for="ownerPoints">Jumlah poin</label><input id="ownerPoints" type="number" value="5"></div><button class="btn primary" type="button" id="addPoints">Terapkan poin</button><div class="field"><label for="force">Kartu eksklusif berikutnya</label><input id="force" maxlength="160" autocomplete="off"></div><button class="btn secondary" type="button" id="reset">Reset hasil</button><button class="btn quiet small" type="button" id="closePanel">Tutup</button></div></div>
+<div class="overlay hidden" id="connModal"><div class="modal" role="dialog" aria-modal="true" aria-label="Status koneksi"><div class="chip">KONEKSI ONLINE</div><h2 id="connTitle">Koneksi terputus</h2><p class="muted" id="connMsg"></p><button class="btn primary" type="button" id="retryConn">Coba Sambung Ulang</button><button class="btn quiet small" type="button" id="leaveConn">Keluar</button></div></div>
+
 <script src="assets/art.js"></script>
+<script src="assets/catalog-meta.js"></script>
 <script src="content/themes.js"></script>
 <script src="content/manis.js"></script>
 <script src="content/kenalan.js"></script>

@@ -138,6 +138,26 @@
 }
 .gamecard .tag.online { color: var(--c-secondary); background: var(--c-secondary-soft); }
 .gamecard .tag.local { color: var(--c-success); background: var(--c-success-soft); }
+.gamecard .tag.hot { color: var(--c-warning); background: var(--c-warning-soft); }
+
+/* Pembungkus <button> di dalam kartu: seluruh area kartu bisa diklik/tap */
+.gamecard-main {
+  flex: 1 1 auto;
+  display: flex;
+  flex-direction: column;
+  gap: var(--sp-2);
+  width: 100%;
+  padding: 0;
+  background: none;
+  border: 0;
+  color: inherit;
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+  border-radius: var(--r-md);
+}
+.gamecard-main:focus-visible { outline: 3px solid var(--c-secondary); outline-offset: 4px; }
+.gamecard-main .name .nm { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 
 .fav-btn {
   position: absolute;

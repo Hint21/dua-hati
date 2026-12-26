@@ -30,6 +30,62 @@
 .gameshell .title span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .gameshell .spacer { flex: 1 1 auto; }
 
+/* #play memakai .panel + .gameshell sekaligus: kembalikan ke kotak panel biasa,
+   dan jadikan baris atasnya (.gameshell-top) yang menempel saat scroll. */
+.panel.gameshell {
+  position: static;
+  display: block;
+  background: var(--c-surface);
+  backdrop-filter: none;
+  border: 1px solid var(--c-border);
+  border-radius: var(--r-card);
+  box-shadow: var(--sh-1);
+  padding: var(--sp-4);
+  margin-bottom: var(--sp-4);
+}
+.gameshell-top {
+  position: sticky;
+  top: 56px;
+  z-index: var(--z-sticky);
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--sp-2);
+  padding: var(--sp-2) 0;
+  margin: calc(var(--sp-2) * -1) 0 var(--sp-3);
+  background: color-mix(in srgb, var(--c-surface) 94%, transparent);
+  backdrop-filter: blur(8px);
+  border-bottom: 1px solid var(--c-border);
+}
+.gameshell-top .btn { flex: 0 0 auto; }
+#play > h2 { margin: var(--sp-2) 0 var(--sp-1); }
+#play > #gameDesc { margin: 0 0 var(--sp-4); }
+
+.chip.combo { color: var(--c-primary); background: var(--c-primary-soft); border-color: transparent; }
+.chip.timer { color: var(--c-success); background: var(--c-success-soft); border-color: transparent; font-variant-numeric: tabular-nums; }
+
+/* ---------- Baris reaksi cepat ---------- */
+.reacts {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--sp-1);
+  margin-top: var(--sp-4);
+  padding-top: var(--sp-3);
+  border-top: 1px dashed var(--c-border);
+}
+.react {
+  width: 44px; height: 44px;
+  display: grid; place-items: center;
+  font-size: 20px; line-height: 1;
+  background: var(--c-surface-2);
+  border: 1px solid var(--c-border);
+  border-radius: var(--r-md);
+  transition: transform var(--t-fast) var(--ease-pop), background var(--t-fast);
+}
+.react:hover { transform: translateY(-2px) scale(1.06); background: var(--c-primary-soft); }
+.react:active { transform: scale(.94); }
+.react:focus-visible { outline: 3px solid var(--c-secondary); outline-offset: 2px; }
+
 .players-strip { display: flex; gap: var(--sp-2); flex-wrap: wrap; }
 .player-pill {
   display: inline-flex; align-items: center; gap: var(--sp-2);

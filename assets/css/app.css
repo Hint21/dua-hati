@@ -122,6 +122,31 @@ button { cursor: pointer; }
   white-space: nowrap;
 }
 .brand-word em { font-style: normal; color: var(--c-primary); }
+.brand-word small {
+  display: block;
+  margin-top: 3px;
+  font-size: 9px;
+  font-weight: var(--fw-bold);
+  letter-spacing: .28em;
+  color: var(--c-text-faint);
+}
+/* .logo tetap elemen interaktif (role=button, tabindex=0): buka menu tersembunyi */
+.logo {
+  display: flex;
+  align-items: center;
+  gap: var(--sp-2);
+  min-height: 44px;
+  padding: 0;
+  cursor: pointer;
+  user-select: none;
+  color: inherit;
+  background: none;
+  border: 0;
+  border-radius: var(--r-sm);
+}
+.logo:focus-visible { outline: 3px solid var(--c-secondary); outline-offset: 3px; }
+.brand-mark-slot { display: grid; place-items: center; width: 34px; height: 30px; flex: 0 0 auto; }
+.brand-mark-slot svg { width: 34px; height: 30px; display: block; }
 
 .nav {
   display: none;
