@@ -20,8 +20,8 @@ const key = (t, k, shift) => t.document.body.dispatchEvent(new t.window.Keyboard
   // --- 1. Kartu katalog tetap 9 game + tombol detail per kartu
   await run('kartu-info', async () => {
     const t = await track();
-    ok(t.document.querySelectorAll('#games [data-game]').length === 24, 'katalog: tetap 24 tombol data-game');
-    ok(t.document.querySelectorAll('#games [data-info]').length === 24, 'katalog: 24 tombol detail');
+    ok(t.document.querySelectorAll('#games [data-game]').length === 30, 'katalog: tetap 30 tombol data-game');
+    ok(t.document.querySelectorAll('#games [data-info]').length === 30, 'katalog: 30 tombol detail');
     const info = t.document.querySelector('#games [data-info="truth"]');
     ok(!!info && /Detail dan cara main/.test(info.getAttribute('aria-label') || ''), 'katalog: tombol detail punya label jelas');
     ok(t.document.querySelectorAll('#games img').length === 0, 'katalog: tanpa tag img');

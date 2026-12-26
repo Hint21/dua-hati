@@ -37,4 +37,12 @@ window.DUA_GAMES = {
   codebreaker: { title: 'Codebreaker', emoji: '🧠', desc: 'Pecahkan kode empat simbol lewat petunjuk posisi, delapan tebakan.' },
   maze: { title: 'Temukan Jalan Bersama', emoji: '🧭', desc: 'Satu labirin, satu jalur, langkah terbatas. Arahkan bergantian.' },
   slidepuzzle: { title: 'Puzzle Foto Bersama', emoji: '🧩', desc: 'Geser delapan keping sampai urut, satu langkah bergantian.' },
+
+  // --- Gelombang papan & kartu (Tahap 7) ---
+  ladder: { title: 'Ular Tangga', emoji: '🎲', desc: 'Lempar dadu, naik tangga, turun ular. Sampai petak 100 pas.' },
+  ludo: { title: 'Ludo Mini', emoji: '🏠', desc: 'Dua keping per pemain, keluar base dengan angka 6, masuk rumah pas.' },
+  uno: { title: 'UNO Berdua', emoji: '🃏', desc: '108 kartu, tujuh di tangan. Habiskan kartu sebelum lawan.' },
+  chess: { title: 'Catur Berdua', emoji: '♟️', desc: 'Aturan catur lengkap: skak, skakmat, kastil, promosi.' },
+  monopoly: { title: 'Monopoli Keliling', emoji: '🏘️', desc: '32 petak, 19 properti, sewa dan pajak. Kumpulkan koin terbanyak.' },
+  four: { title: 'Empat Sejajar', emoji: '🔴', desc: 'Jatuhkan keping bergantian, sambungkan empat sebaris lebih dulu.' },
 };

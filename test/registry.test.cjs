@@ -7,10 +7,12 @@ const ok = (c, m) => { if (c) { pass++; } else { fail++; failures.push(m); conso
 const setProfile = (t, n1, n2) => { t.$('p1').value = n1; t.$('p2').value = n2; t.$('start').click(); };
 const GAMES = ['truth', 'rather', 'quiz', 'this', 'likely', 'memory', 'story', 'mission', 'spicy',
   'talk', 'ranking', 'taboo', 'q20', 'speed', 'wordchain', 'wordbattle', 'emoji', 'draw', 'photo',
-  'escape', 'codewords', 'codebreaker', 'maze', 'slidepuzzle'];
+  'escape', 'codewords', 'codebreaker', 'maze', 'slidepuzzle',
+  'ladder', 'ludo', 'uno', 'chess', 'monopoly', 'four'];
 const KIND = { truth: 'choices', rather: 'choices', quiz: 'quiz', this: 'choices', likely: 'choices', memory: 'memory', story: 'choices', mission: 'choices', spicy: 'choices',
   talk: 'choices', ranking: 'choices', taboo: 'choices', q20: 'typing', speed: 'typing', wordchain: 'typing', wordbattle: 'typing', emoji: 'choices', draw: 'board', photo: 'hunt',
-  escape: 'choices', codewords: 'choices', codebreaker: 'choices', maze: 'move', slidepuzzle: 'slide' };
+  escape: 'choices', codewords: 'choices', codebreaker: 'choices', maze: 'move', slidepuzzle: 'slide',
+  ladder: 'board', ludo: 'board', uno: 'board', chess: 'board', monopoly: 'board', four: 'board' };
 
 (async () => {
   let live = [];
@@ -26,9 +28,9 @@ const KIND = { truth: 'choices', rather: 'choices', quiz: 'quiz', this: 'choices
     const t = await track();
     const R = t.window.DUA_REGISTRY;
     ok(!!R, 'registry: DUA_REGISTRY tersedia');
-    ok(R.size() === 24, 'registry: 24 adapter terdaftar, dapat ' + R.size());
+    ok(R.size() === 30, 'registry: 30 adapter terdaftar, dapat ' + R.size());
     const ids = R.list().map(a => a.id).sort().join(',');
-    ok(ids === GAMES.slice().sort().join(','), 'registry: id adapter = 24 game: ' + ids);
+    ok(ids === GAMES.slice().sort().join(','), 'registry: id adapter = 30 game: ' + ids);
     const cards = [...t.document.querySelectorAll('#games [data-game]')].map(b => b.getAttribute('data-game')).sort().join(',');
     ok(ids === cards, 'registry: setiap kartu katalog punya adapter');
     ok(R.has('truth') && !R.has('nope'), 'registry: has() benar');
@@ -75,8 +77,11 @@ const KIND = { truth: 'choices', rather: 'choices', quiz: 'quiz', this: 'choices
     ok(/batas/i.test(spicy.tips), 'instruksi: spicy pakai tips dari adapter');
     // game baru tanpa adapter tetap dapat cadangan kategori
     const uno = SD.get('uno');
-    ok(Array.isArray(uno.steps) && uno.steps.length >= 3, 'instruksi: game tanpa adapter dapat cadangan kategori');
-    ok(SD.has('uno') === false, 'instruksi: has(uno) = false (belum ada adapter)');
+    ok(Array.isArray(uno.steps) && uno.steps.length >= 3, 'instruksi: uno punya langkah dari adapter');
+    ok(SD.has('uno') === true, 'instruksi: has(uno) = true (adapter terdaftar)');
+    const asing = SD.get('game-yang-tidak-ada');
+    ok(Array.isArray(asing.steps) && asing.steps.length >= 3, 'instruksi: id asing tetap dapat cadangan kategori');
+    ok(SD.has('game-yang-tidak-ada') === false, 'instruksi: has() palsu untuk id asing');
   });
 
   // --- 5. Semua 9 game dirender lewat registry di DOM nyata
@@ -97,6 +102,12 @@ const KIND = { truth: 'choices', rather: 'choices', quiz: 'quiz', this: 'choices
         ok(!!body.querySelector('.question'), 'render: ' + id + ' ada .question');
         ok(body.querySelectorAll('.maze-grid .maze-cell').length >= 9, 'render: ' + id + ' papan labirin tampil');
         ok(body.querySelectorAll('.maze-pad button').length === 4, 'render: ' + id + ' punya 4 tombol arah');
+      } else if (KIND[id] === 'board') {
+        ok(!!body.querySelector('.question'), 'render: ' + id + ' ada .question');
+        const papan = body.querySelectorAll('.choices button').length + body.querySelectorAll('.chess-sq').length +
+          body.querySelectorAll('.four-drop').length + body.querySelectorAll('.hand .uno-card').length +
+          body.querySelectorAll('.board .cell').length;
+        ok(papan >= 1, 'render: ' + id + ' papan/tombol tampil (' + papan + ')');
       } else if (KIND[id] === 'slide') {
         ok(!!body.querySelector('.question'), 'render: ' + id + ' ada .question');
         ok(body.querySelectorAll('.slide-grid .slide-cell').length >= 9, 'render: ' + id + ' papan geser tampil');

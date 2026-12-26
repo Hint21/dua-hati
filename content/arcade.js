@@ -180,6 +180,55 @@
         '.#.####',
         '.......'
       ] }
-    ]
+    ],
+
+    // Ular Tangga — papan 100 petak, tangga naik, ular turun.
+    ladder: {
+      size: 100,
+      ladders: { 4: 14, 9: 31, 20: 38, 28: 84, 51: 67, 71: 91 },
+      snakes: { 17: 7, 54: 34, 62: 19, 64: 60, 87: 24, 93: 73, 98: 79 }
+    },
+
+    // Ludo Mini — lintasan 20 petak, dua keping per pemain, keluar base dengan angka 6.
+    ludo: { track: 20, tokens: 2 },
+
+    // Monopoli Keliling — 32 petak, 19 properti, mulai dengan 1500 koin.
+    monopoly: {
+      cash: 1500, salary: 200, maxTurns: 80, bail: 50,
+      tiles: [
+        { t: 'start', name: 'Mulai' },
+        { t: 'prop', name: 'Kayu Manis', price: 60, rent: 10 },
+        { t: 'prop', name: 'Jahe', price: 60, rent: 12 },
+        { t: 'chance', name: 'Kartu Kesempatan' },
+        { t: 'prop', name: 'Lempeng', price: 100, rent: 20 },
+        { t: 'tax', name: 'Sumbangan Pos', amount: 50 },
+        { t: 'prop', name: 'Serai', price: 100, rent: 22 },
+        { t: 'prop', name: 'Pandan', price: 120, rent: 28 },
+        { t: 'jail', name: 'Penjara' },
+        { t: 'prop', name: 'Melati', price: 140, rent: 32 },
+        { t: 'prop', name: 'Cendana', price: 140, rent: 34 },
+        { t: 'chance', name: 'Kartu Kesempatan' },
+        { t: 'prop', name: 'Gaharu', price: 160, rent: 40 },
+        { t: 'prop', name: 'Sagu', price: 160, rent: 42 },
+        { t: 'free', name: 'Kebun Kosong' },
+        { t: 'prop', name: 'Tebu', price: 180, rent: 46 },
+        { t: 'free', name: 'Pinggir Pantai' },
+        { t: 'prop', name: 'Kelapa', price: 180, rent: 48 },
+        { t: 'chance', name: 'Kartu Kesempatan' },
+        { t: 'prop', name: 'Kopi', price: 200, rent: 55 },
+        { t: 'tax', name: 'Pajak Jalan', amount: 100 },
+        { t: 'prop', name: 'Teh', price: 220, rent: 60 },
+        { t: 'prop', name: 'Cengkeh', price: 220, rent: 62 },
+        { t: 'chance', name: 'Kartu Kesempatan' },
+        { t: 'free', name: 'Taman Kota' },
+        { t: 'prop', name: 'Pala', price: 240, rent: 70 },
+        { t: 'prop', name: 'Vanili', price: 240, rent: 72 },
+        { t: 'free', name: 'Air Mancur' },
+        { t: 'prop', name: 'Kayu Jati', price: 260, rent: 80 },
+        { t: 'prop', name: 'Rotan', price: 260, rent: 82 },
+        { t: 'tax', name: 'Dana Bersama', amount: 50 },
+        { t: 'prop', name: 'Batu Akik', price: 300, rent: 95 }
+      ]
+    }
   };
 })(typeof window !== 'undefined' ? window : globalThis);

@@ -242,6 +242,8 @@
 .piece.p0 { background: var(--c-pink-piece); }
 .piece.p1 { background: var(--c-purple-piece); }
 .piece.small { width: 11px; height: 11px; border-width: 1.5px; }
+.board .cell .piece.p0 { left: 3px; bottom: 3px; }
+.board .cell .piece.p1 { right: 3px; bottom: 3px; }
 
 /* ---------- Grid ular tangga / monopoli (10x10 & 8x8) ---------- */
 .ladder-cell { font-size: 8px; }

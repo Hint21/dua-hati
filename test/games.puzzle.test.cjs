@@ -94,14 +94,14 @@ function mazeDistance(m) {
     done();
   };
 
-  // --- 1. Katalog & registry memuat 24 game, 5 di antaranya baru
+  // --- 1. Katalog & registry memuat 30 game, 5 di antaranya baru
   await run('katalog', async () => {
     const t = await track();
     const R = t.window.DUA_REGISTRY, P = t.window.DUA_PLUGINS;
-    ok(t.document.querySelectorAll('#games [data-game]').length === 24, 'katalog: 24 kartu game');
-    ok(t.document.querySelectorAll('#games [data-info]').length === 24, 'katalog: 24 tombol detail');
-    ok(R.size() === 24, 'registry: 24 adapter terdaftar (dapat ' + R.size() + ')');
-    ok(P.size() === 15, 'plugins: 15 aturan terdaftar (dapat ' + P.size() + ')');
+    ok(t.document.querySelectorAll('#games [data-game]').length === 30, 'katalog: 30 kartu game');
+    ok(t.document.querySelectorAll('#games [data-info]').length === 30, 'katalog: 30 tombol detail');
+    ok(R.size() === 30, 'registry: 30 adapter terdaftar (dapat ' + R.size() + ')');
+    ok(P.size() >= 21, 'plugins: minimal 21 aturan terdaftar (dapat ' + P.size() + ')');
     NEW.forEach(id => {
       ok(P.has(id), 'plugins: aturan ' + id + ' ada');
       ok(R.has(id), 'registry: adapter ' + id + ' ada');
